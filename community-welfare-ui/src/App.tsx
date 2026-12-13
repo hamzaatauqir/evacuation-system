@@ -10,7 +10,7 @@ import { NursesPortalPage } from "./pages/NursesPortalPage";
 import { NursesAccommodationPage } from "./pages/NursesAccommodationPage";
 import { NursesComplaintPage } from "./pages/NursesComplaintPage";
 import { NursesLeavingNoticePage } from "./pages/NursesLeavingNoticePage";
-import { LegalOpfPage } from "./pages/LegalOpfPage";
+import { LegalServiceRedirect } from "./components/LegalServiceRedirect";
 import { DeathCasesPage } from "./pages/DeathCasesPage";
 import { LocatingAssistancePage } from "./pages/LocatingAssistancePage";
 import { CommunityFeedbackPage } from "./pages/CommunityFeedbackPage";
@@ -47,7 +47,7 @@ export default function App() {
       <Route path="/nurses/accommodation" element={<NursesAccommodationPage />} />
       <Route path="/nurses/complaint" element={<NursesComplaintPage />} />
       <Route path="/nurses/leaving-notice" element={<NursesLeavingNoticePage />} />
-      <Route path="/legal-opf" element={<LegalOpfPage />} />
+      <Route path="/legal-opf" element={<LegalServiceRedirect />} />
       <Route path="/death-cases" element={<DeathCasesPage />} />
       <Route path="/locating-assistance" element={<LocatingAssistancePage />} />
       <Route path="/community-feedback" element={<CommunityFeedbackPage />} />

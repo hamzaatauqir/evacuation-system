@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { T } from "../lib/tokens";
+import { LEGAL_SERVICE_URL } from "../lib/publicRoutes";
 
 const LINKS: [string, string][] = [
   ["/", "Home"],
   ["/nurses", "Nurses"],
-  ["/legal-opf", "Legal & OPF"],
+  [LEGAL_SERVICE_URL, "Legal & OPF"],
   ["/death-cases", "Death Cases"],
 ];
 
@@ -56,15 +57,18 @@ export function PageFooter() {
         </div>
         </div>
         <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-          {LINKS.map(([to, label]) => (
-            <Link
-              key={to}
-              to={to}
-              style={{ background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.muted }}
-            >
-              {label}
-            </Link>
-          ))}
+          {LINKS.map(([to, label]) => {
+            const style = { background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.muted };
+            return to.startsWith("http") ? (
+              <a key={to} href={to} style={style}>
+                {label}
+              </a>
+            ) : (
+              <Link key={to} to={to} style={style}>
+                {label}
+              </Link>
+            );
+          })}
         </div>
         <div style={{ fontSize: 11, color: "#9ca3af" }}>
           © 2025 Embassy of Pakistan Kuwait. All Rights Reserved.

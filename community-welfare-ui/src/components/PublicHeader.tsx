@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { T } from "../lib/tokens";
 import { BACKEND_PORTAL } from "../lib/api";
 import { hasNursePortal } from "../lib/nursePortal";
-import { PUBLIC_PORTAL_PATHS, publicPortalUrl } from "../lib/publicRoutes";
+import { LEGAL_SERVICE_URL, PUBLIC_PORTAL_PATHS, publicPortalUrl } from "../lib/publicRoutes";
 import { Btn } from "./Btn";
 import { Icon } from "./Icon";
 
@@ -18,7 +18,7 @@ const MAIN_LINKS: NavLink[] = [
   { href: publicPortalUrl(PUBLIC_PORTAL_PATHS.ksaRegister), external: true, label: "KSA Transit" },
   { to: "/", label: "Home" },
   { to: "/nurses", label: "Nurses" },
-  { to: "/legal-opf", label: "Legal & OPF" },
+  { href: LEGAL_SERVICE_URL, external: true, label: "Legal & OPF" },
   { to: "/death-cases", label: "Death Cases" },
 ];
 

@@ -50,3 +50,7 @@ export function navigateToPublicPortal(path: string, options?: { replace?: boole
     }
   }
 }
+
+// Legal assistance now lives on the dedicated legal service, where anyone can
+// log a complaint or issue. Every "Legal & OPF" entry point links here.
+export const LEGAL_SERVICE_URL = "https://service.cwakuwait.com/legal/language.html";

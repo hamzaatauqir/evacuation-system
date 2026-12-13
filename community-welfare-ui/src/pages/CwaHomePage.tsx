@@ -11,7 +11,7 @@ import { InternationalNursesDayCampaignCard } from "../components/InternationalN
 import { HomepageAds } from "../components/HomepageAds";
 import { AppointmentBookingCard } from "../components/AppointmentBookingCard";
 import { T } from "../lib/tokens";
-import { PUBLIC_PORTAL_PATHS, navigateToPublicPortal } from "../lib/publicRoutes";
+import { LEGAL_SERVICE_URL, PUBLIC_PORTAL_PATHS, navigateToPublicPortal } from "../lib/publicRoutes";
 import { isInternationalNursesDayCampaignActive } from "../lib/seasonalCampaigns";
 import { openAppointmentBooking } from "../lib/appointments";
 
@@ -68,7 +68,7 @@ export function CwaHomePage() {
       cta: "Open Service",
       accent: "#2563eb",
       ctaVariant: "secondary",
-      onClick: () => navigate("/legal-opf"),
+      onClick: () => window.location.assign(LEGAL_SERVICE_URL),
     },
     {
       icon: "heart",
