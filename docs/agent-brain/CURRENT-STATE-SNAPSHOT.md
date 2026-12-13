@@ -1,6 +1,12 @@
 # Current State Snapshot — Embassy Portal
 
-Updated: 2026-08-10
+Updated: 2026-12-13
+
+- **Live (2026-12-13, 8da2a2f):** all public Legal & OPF links on cwakuwait.com
+  (homepage card, header, footer) and the `/legal-opf` route go to
+  `https://service.cwakuwait.com/legal/language.html` (`LEGAL_SERVICE_URL` in
+  `src/lib/publicRoutes.ts`). In-portal `LegalOpfPage.tsx` unrouted, not deleted.
+  Backend `server.py` `/legal-opf` page unchanged. See DECISION-LOG 2026-12-13.
 
 - **New (2026-08-10, uncommitted):** `app/domains/forms/` — Embassy Forms Library
   (staff-managed public PDF downloads). Public: `/forms` (backend page),

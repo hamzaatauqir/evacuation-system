@@ -1,5 +1,25 @@
 # Decision Log — Embassy Portal
 
+## 2026-12-13 — Legal & OPF now links to the external legal service
+
+- **Owner decision:** every public "Legal & OPF" entry point on cwakuwait.com
+  goes to `https://service.cwakuwait.com/legal/language.html`, the new dedicated
+  legal service where anyone can log complaints/issues. Single constant
+  `LEGAL_SERVICE_URL` in `community-welfare-ui/src/lib/publicRoutes.ts`.
+- Changed: homepage service card (`CwaHomePage.tsx`, same-tab
+  `window.location.assign`, like KSA Transit), header nav desktop + mobile
+  drawer (`PublicHeader.tsx`, `external: true`), footer (`PageFooter.tsx`,
+  `<a>` for absolute URLs).
+- **`/legal-opf` SPA route now redirects** (owner request) via
+  `components/LegalServiceRedirect.tsx` (`location.replace` + fallback button),
+  so old bookmarks land on the new service. `LegalOpfPage.tsx` is kept in the
+  tree but unrouted — easy to restore.
+- NOT changed: the Flask backend's own `/legal-opf` page and its homepage card
+  in `server.py` (evacuation-system.onrender.com) — that is not cwakuwait.com.
+- Commit `8da2a2f`, pushed to `community-welfare-ui-update` +
+  `embassy-portal-new-update`; live bundle `index-TvW0K5A5.js` verified
+  2026-12-13 to contain the URL and redirect.
+
 ## 2026-08-10 — Embassy Forms Library (staff-managed public downloads)
 
 - **Domain module, not monolith:** all logic in `app/domains/forms/`
