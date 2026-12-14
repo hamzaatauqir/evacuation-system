@@ -257,7 +257,7 @@ export function LegalOpfPage() {
                     parepkuwaitcwa37@gmail.com
                   </a>
                   <a
-                    href="tel:+96555977292"
+                    href="tel:+96525322917"
                     style={{
                       display: "flex",
                       gap: 7,
@@ -267,7 +267,7 @@ export function LegalOpfPage() {
                     }}
                   >
                     <Icon name="phone" size={13} color={T.infoFg} />
-                    +965 5597 7292
+                    +965 2532 2917
                   </a>
                 </div>
               </Card>

@@ -17,7 +17,7 @@ export const CWA_OFFICER = {
 
 const CONTACT = {
   email: "parepkuwaitcwa37@gmail.com",
-  phone: "+965 5597 7292",
+  phone: "+965 2532 2917",
   hours: "Sunday – Thursday, 8:00 AM – 3:30 PM (Kuwait Time)",
 };
 

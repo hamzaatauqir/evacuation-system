@@ -1120,7 +1120,7 @@ export function NursesRegisterPage() {
                 parepkuwaitcwa37@gmail.com
               </a>
               <a
-                href="tel:+96555977292"
+                href="tel:+96525322917"
                 style={{
                   display: "flex",
                   gap: 8,
@@ -1130,7 +1130,7 @@ export function NursesRegisterPage() {
                 }}
               >
                 <Icon name="phone" size={14} color={T.infoFg} />
-                +965 5597 7292
+                +965 2532 2917
               </a>
               <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${T.borderLt}` }}>
                 <button

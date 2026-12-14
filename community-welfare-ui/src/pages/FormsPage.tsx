@@ -194,7 +194,7 @@ export function FormsPage() {
                 <a href="mailto:parepkuwaitcwa37@gmail.com" style={{ color: T.green }}>
                   parepkuwaitcwa37@gmail.com
                 </a>{" "}
-                or +965 5597 7292 and we will send you the form directly.
+                or +965 2532 2917 and we will send you the form directly.
               </p>
             </div>
           ) : null}
@@ -319,7 +319,7 @@ export function FormsPage() {
         <Section bg={T.surfaceLow} style={{ paddingTop: 0 }}>
           <ContactCard
             email="parepkuwaitcwa37@gmail.com"
-            phone="+965 5597 7292"
+            phone="+965 2532 2917"
             hours="Sunday – Thursday, 8:00 AM – 3:30 PM (Kuwait Time)"
           />
         </Section>

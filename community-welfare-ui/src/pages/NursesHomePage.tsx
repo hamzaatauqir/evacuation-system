@@ -82,7 +82,7 @@ export function NursesHomePage() {
         </Section>
 
         <Section bg={T.bg} style={{ paddingTop: 0 }}>
-          <ContactCard email="parepkuwaitcwa37@gmail.com" phone="+965 5597 7292" hours="Sunday – Thursday, 8:00 AM – 3:30 PM (Kuwait Time)" />
+          <ContactCard email="parepkuwaitcwa37@gmail.com" phone="+965 2532 2917" hours="Sunday – Thursday, 8:00 AM – 3:30 PM (Kuwait Time)" />
         </Section>
       </main>
 

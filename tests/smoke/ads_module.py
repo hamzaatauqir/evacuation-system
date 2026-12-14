@@ -148,7 +148,7 @@ def main(argv):
               'Community Welfare Wing Digital Services' in html)
         check('homepage still has seasonal campaign element',
               'internationalNursesDayBanner' in html)
-        check('homepage still has contact info', '+965 5597 7292' in html)
+        check('homepage still has contact info', '+965 2532 2917' in html)
         check('homepage still has service grid', 'cwa-service-grid' in html)
         check('ad banner slot present', 'cwaAdBannerSlot' in html)
         check('ad payload embedded', 'window.CWA_ADS =' in html)

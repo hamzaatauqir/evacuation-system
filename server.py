@@ -3684,9 +3684,9 @@ def _load_email_config(db=None):
             'enabled': _get_setting(db, 'smtp_enabled', 'disabled') == 'enabled',
             'from_email': _get_setting(db, 'smtp_gmail_address', '').strip(),
             'app_password_enc': _get_setting(db, 'smtp_gmail_app_password', ''),
-            'embassy_contact': _get_setting(db, 'smtp_embassy_contact', '+965-55977292').strip(),
+            'embassy_contact': _get_setting(db, 'smtp_embassy_contact', '+965 2532 2917').strip(),
             'embassy_hours': _get_setting(db, 'smtp_embassy_hours', 'Embassy opening hours').strip(),
-            'embassy_name': _get_setting(db, 'smtp_embassy_staff_name', 'Awais').strip()
+            'embassy_name': _get_setting(db, 'smtp_embassy_staff_name', 'Community Welfare Wing').strip()
         }
         return cfg
     finally:
@@ -4419,10 +4419,10 @@ WELFARE_AUTO_ROUTING_DEFAULTS = [
     {
         'rule_key': 'nurses_matters',
         'desk_name': 'Nurses Welfare Desk',
-        'assigned_to': 'Awais',
+        'assigned_to': 'Umer',
         'assigned_role': 'operator',
         'assigned_department': 'CWA Office / AP',
-        'officer_name': 'Awais',
+        'officer_name': 'Umer',
         'officer_email': '',
         'officer_phone': '',
         'priority': 'High',
@@ -4569,7 +4569,7 @@ DEFAULT_EMAIL_TEMPLATES = {
     'visa_approved': (
         "{salutation}\n\n"
         "Your transit visa has been approved by MOFA KSA. This is an automatic notification.\n\n"
-        "You are requested to contact Embassy staff {embassy_name} at {embassy_contact} "
+        "You are requested to contact the Embassy ({embassy_name}) at {embassy_contact} "
         "or visit the Embassy during opening hours for passport collection, further instructions, and border crossing.\n\n"
         "Embassy Hours: {embassy_hours}\n\n"
         "Pakistan Embassy Kuwait\n"
@@ -4600,7 +4600,7 @@ DEFAULT_EMAIL_TEMPLATES = {
         "Dear Applicant,\n\n"
         "Your application has been flagged as the travel route provided in your submission is unclear.\n\n"
         "In order to proceed further with processing, you are requested to immediately contact "
-        "Mr. Awais at +965 55977292 and confirm your correct travel route.\n\n"
+        "the Community Welfare Wing at +965 2532 2917 and confirm your correct travel route.\n\n"
         "Please note that further action on your application may be delayed until this clarification is received.\n\n"
         "Regards,\n"
         "Pakistan Embassy Kuwait"
@@ -5030,7 +5030,7 @@ def _email_worker_loop():
                     f"Track your request: https://cwakuwait.com/nurses/track\n\n"
                     f"Community Welfare Wing Contact:\n"
                     f"Email: parepkuwaitcwa37@gmail.com\n"
-                    f"Mobile: +965 5597 7292\n"
+                    f"Phone: +965 2532 2917\n"
                 )
                 ok, detail = _send_email_smtp(job['to'], subject, body)
                 db = get_db()
@@ -8909,7 +8909,7 @@ def _send_nurse_ack_email(record):
         f"Please log in to access your Nurse Portal:\n{base}/nurses/login\n\n"
         f"Community Welfare Wing Contact:\n"
         f"Email: parepkuwaitcwa37@gmail.com\n"
-        f"Mobile: +965 5597 7292\n\n"
+        f"Phone: +965 2532 2917\n\n"
         f"Please send supporting documents, if requested, by email to parepkuwaitcwa37@gmail.com using this subject format:\n"
         f"NURSE DOCUMENTS - [{ref_id}] - [{full_name}]\n\n"
         f"Regards,\nCommunity Welfare Wing\nEmbassy of Pakistan, Kuwait"
@@ -10388,8 +10388,6 @@ def gl_user_can_manage(user):
     if role == 'operator_special':
         return False
     if role == 'admin':
-        return True
-    if 'awais' in ident:
         return True
     if role in {
         'nurses_desk', 'nurse_desk', 'nurses_welfare_desk', 'nurse_welfare_desk',
@@ -32354,7 +32352,7 @@ body{{
   </div>
   <div class="p-footer">
     <div class="contacts">
-      <div class="contact-item">📞 <span>Mr. Awais:</span> +965‑55977292</div>
+      <div class="contact-item">📞 <span>Community Welfare Wing:</span> +965 2532 2917</div>
       <div class="contact-item">📞 <span>Embassy:</span> +965‑22521079</div>
     </div>
     <div class="note">
@@ -33943,7 +33941,7 @@ def generate_embassy_letter_html(record):
     <hr class="footer-rule">
     <div class="footer-contact">
       Villa 440, Street 108, Block 12, Jabriya, Kuwait<br>
-      Tel.: +965-25327647, +96555977292 &nbsp;|&nbsp; Fax: +965-25327648 &nbsp;|&nbsp; E-mail: parepkuwait@mofa.gov.pk
+      Tel.: +965-25327647, +965-25322917 &nbsp;|&nbsp; Fax: +965-25327648 &nbsp;|&nbsp; E-mail: parepkuwait@mofa.gov.pk
     </div>
   </footer>'''
 
@@ -34167,7 +34165,7 @@ def generate_iraq_embassy_letter_html(record, source_type='public'):
     <hr class="footer-rule">
     <div class="footer-contact">
       Villa 440, Street 108, Block 12, Jabriya, Kuwait<br>
-      Tel.: +965-25327647, +96555977292 &nbsp;|&nbsp; Fax: +965-25327648 &nbsp;|&nbsp; E-mail: parepkuwait@mofa.gov.pk
+      Tel.: +965-25327647, +965-25322917 &nbsp;|&nbsp; Fax: +965-25327648 &nbsp;|&nbsp; E-mail: parepkuwait@mofa.gov.pk
     </div>
   </footer>'''
 
@@ -35573,7 +35571,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
                 if ROUTE_REVIEW_ENABLED and review_held and inconsistency_found and r['visa_status'] != 'Approved' and r['mofa_status'] != 'Sent to MOFA':
                     status_info['status'] = 'ROUTE_HOLD'
-                    status_info['status_detail'] = 'Your application has been flagged due to a travel route clarity issue. Please contact Mr. Awais immediately at +965 55977292 to confirm your correct travel route. Your application cannot be processed further until this is resolved.'
+                    status_info['status_detail'] = 'Your application has been flagged due to a travel route clarity issue. Please contact the Community Welfare Wing immediately at +965 2532 2917 to confirm your correct travel route. Your application cannot be processed further until this is resolved.'
                     status_info['action_required'] = True
                 # Main Kuwait portal public tracking (PKE-xxxx) is KSA-visa workflow.
                 # Keep this separate from Iraq dual-approval logic.
@@ -41263,11 +41261,11 @@ table{{width:100%;border-collapse:collapse;margin-top:10px}} th,td{{border-botto
                 db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('smtp_gmail_app_password', ?)",
                            [encrypt_pw((data.get('app_password') or '').strip())])
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('smtp_embassy_contact', ?)",
-                       [(data.get('embassy_contact') or '+965-55977292').strip()])
+                       [(data.get('embassy_contact') or '+965 2532 2917').strip()])
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('smtp_embassy_hours', ?)",
                        [(data.get('embassy_hours') or 'Embassy opening hours').strip()])
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('smtp_embassy_staff_name', ?)",
-                       [(data.get('embassy_staff_name') or 'Awais').strip()])
+                       [(data.get('embassy_staff_name') or 'Community Welfare Wing').strip()])
             db.commit()
             db.execute("INSERT INTO audit_log (action, user, details) VALUES ('email_config_update', ?, ?)",
                        [user['user'], json.dumps({'enabled': bool(data.get('enabled')), 'from_email': data.get('from_email', '')})])
@@ -43234,7 +43232,7 @@ body{font-family:Inter,Arial,sans-serif;margin:0;background:#f6f9ff;color:#1e293
 <a class="cwa-card" href="/legal-opf"><div class="cwa-top"><span class="cwa-icon">LO</span><span class="cwa-status">Active</span></div><h3>Legal Assistance and OPF Cards</h3><p>Legal assistance, welfare support, labour complaints and OPF guidance.</p><div class="cwa-act">Open Service</div></a>
 <a class="cwa-card" href="/death-cases"><div class="cwa-top"><span class="cwa-icon">DC</span><span class="cwa-status">Active</span></div><h3>Death Cases Process</h3><p>Death case documentation, repatriation guidance, and family coordination.</p><div class="cwa-act">Open Service</div></a>
 </div>
-<div class="cwa-foot"><strong>Community Welfare Wing Contact</strong><br>Email: <a href="mailto:parepkuwaitcwa37@gmail.com">parepkuwaitcwa37@gmail.com</a> | Phone/WhatsApp: <a href="tel:+96555977292">+965 5597 7292</a></div>
+<div class="cwa-foot"><strong>Community Welfare Wing Contact</strong><br>Email: <a href="mailto:parepkuwaitcwa37@gmail.com">parepkuwaitcwa37@gmail.com</a> | Phone: <a href="tel:+96525322917">+965 2532 2917</a></div>
 </div></body></html>"""
 
 TRANSIT_GATEWAY_PAGE = """<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KSA Transit Visa Application</title>
@@ -43350,7 +43348,7 @@ NURSES_HOME_PAGE = nurse_simple_page("Pakistan Nurses Registration", """
         <h3 style="margin:0 0 8px;font-size:28px">Need Immediate Assistance?</h3>
         <p style="margin:0 0 10px;color:#dbeafe">If you face technical difficulties or require urgent welfare support, please contact Community Welfare Wing directly.</p>
         <div>Email: <a href="mailto:parepkuwaitcwa37@gmail.com">parepkuwaitcwa37@gmail.com</a></div>
-        <div>Phone/WhatsApp: <a href="tel:+96555977292">+965 5597 7292</a></div>
+        <div>Phone: <a href="tel:+96525322917">+965 2532 2917</a></div>
       </div>
       <footer class="n-foot">
         <div style="font-weight:700">Embassy of Pakistan Kuwait - Community Welfare Wing</div>
@@ -43504,7 +43502,7 @@ NURSES_REGISTER_PAGE = nurse_simple_page("New Nurses Registration", """
       </div>
       <div class="nurses-sidebar-card" style="margin-top:12px">
         <h3 style="margin:0 0 8px;font-size:24px">Need Assistance?</h3>
-        <p style="margin:0 0 4px">Helpline: <a href="tel:+96555977292">+965 5597 7292</a></p>
+        <p style="margin:0 0 4px">Helpline: <a href="tel:+96525322917">+965 2532 2917</a></p>
         <p style="margin:0">Email Support: <a href="mailto:parepkuwaitcwa37@gmail.com">parepkuwaitcwa37@gmail.com</a></p>
       </div>
       <div class="nurses-sidebar-card" style="margin-top:12px;min-height:180px;background:linear-gradient(135deg,#9adbe8 0%,#2d6f89 100%);display:flex;align-items:center;justify-content:center;color:#fff;text-align:center">
@@ -43694,7 +43692,7 @@ NURSES_REGISTER_SUCCESS_PAGE = nurse_simple_page("Nurse Registration Submitted",
 <p><strong>Reference ID:</strong> <span id="rid"></span></p>
 <p><strong>Full Name:</strong> <span id="nname"></span></p>
 <p><strong>Passport Number:</strong> <span id="pp"></span></p>
-<p>Contact: parepkuwaitcwa37@gmail.com | +965 5597 7292</p>
+<p>Contact: parepkuwaitcwa37@gmail.com | +965 2532 2917</p>
 <p>Please send supporting documents, if requested, by email to <strong>parepkuwaitcwa37@gmail.com</strong> using this subject format:</p>
 <p><code id="subj"></code></p>
 <p><a href="/nurses/track">Track Registration</a> | <a href="/nurses">Back to Nurses Portal</a> | <a href="/">Back to Home</a></p>
@@ -43725,7 +43723,7 @@ NURSES_COMPLAINT_PAGE = nurse_simple_page("Complaint / Welfare Issue", """
 <label><input type="checkbox" id="consent" required> I understand that this request will be reviewed by the Community Welfare Wing and may be assigned to relevant staff for follow-up.</label>
 <button>Submit Complaint / Request</button></form><div id="msg" class="ok"></div>
 <p class="note">No attachments or file uploads are accepted.</p>
-<script>async function submitComplaint(e){e.preventDefault();const p={nurse_reference_id:nurse_reference_id.value,passport_number:passport_number.value,verifier:verifier.value,complaint_category:complaint_category.value,priority:priority.value,subject:subject.value,description:description.value,preferred_contact_method:preferred_contact_method.value,consent:consent.checked};const r=await fetch('/api/nurses/complaint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});const d=await r.json();msg.textContent=d.success?('Your request has been submitted. Please keep your complaint ID for follow-up: '+d.complaint_id+' | Contact: parepkuwaitcwa37@gmail.com / +965 5597 7292'):(d.error||'Submission failed');return false;}</script>
+<script>async function submitComplaint(e){e.preventDefault();const p={nurse_reference_id:nurse_reference_id.value,passport_number:passport_number.value,verifier:verifier.value,complaint_category:complaint_category.value,priority:priority.value,subject:subject.value,description:description.value,preferred_contact_method:preferred_contact_method.value,consent:consent.checked};const r=await fetch('/api/nurses/complaint',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});const d=await r.json();msg.textContent=d.success?('Your request has been submitted. Please keep your complaint ID for follow-up: '+d.complaint_id+' | Contact: parepkuwaitcwa37@gmail.com / +965 2532 2917'):(d.error||'Submission failed');return false;}</script>
 """)
 
 NURSES_LEAVE_NOTICE_PAGE = nurse_simple_page("Leaving Notice", """
@@ -44588,7 +44586,7 @@ LEGAL_CASE_PUBLIC_PAGE = nurse_simple_page("Legal Assistance / OPF Cards Request
 </form>
 <div id="msg" class="ok"></div>
 <p class="note">No attachments accepted via this form. Supporting documents may be requested by email.</p>
-<p class="note">Contact: parepkuwaitcwa37@gmail.com | +965 5597 7292</p>
+<p class="note">Contact: parepkuwaitcwa37@gmail.com | +965 2532 2917</p>
 <p><a href="/legal-opf/track">Track an existing legal request</a> | <a href="/">Back to Home</a></p>
 <script>
 async function submitLegal(e){e.preventDefault();
@@ -44651,7 +44649,7 @@ DEATH_CASE_PUBLIC_PAGE = nurse_simple_page("Death Case Documentation Request", "
 </form>
 <div id="msg" class="ok"></div>
 <p class="note">No attachments accepted via this form. Supporting documents may be requested by email.</p>
-<p class="note">Contact: parepkuwaitcwa37@gmail.com | +965 5597 7292</p>
+<p class="note">Contact: parepkuwaitcwa37@gmail.com | +965 2532 2917</p>
 <p><a href="/death-cases/track">Track an existing death case request</a> | <a href="/">Back to Home</a></p>
 <script>
 async function submitDeath(e){e.preventDefault();
@@ -45251,7 +45249,7 @@ body{padding-bottom:28px}
 </div>
 <div class="contact-card emergency">
 <div class="icon-box emerald"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></div>
-<div><p class="contact-label">Emergency Contacts</p><p class="contact-value">Awais: +965-55977292</p></div>
+<div><p class="contact-label">Emergency Contacts</p><p class="contact-value">CWA Wing: +965 2532 2917</p></div>
 </div>
 </div>
 <p class="footer-mark">Official Portal &mdash; Community Welfare Wing</p>
@@ -45282,7 +45280,7 @@ body{padding-bottom:28px}
 <div class="dup-contacts">
 <h4>&#128222; For Any Amendments, Contact Embassy Staff</h4>
 <div style="text-align:center">
-<a href="tel:+96555977292" class="dup-contact-btn">&#128222; Awais: +965-55977292</a>
+<a href="tel:+96525322917" class="dup-contact-btn">&#128222; CWA Wing: +965 2532 2917</a>
 <a href="tel:+96555964923" class="dup-contact-btn">&#128222; Zahid: +965-55964923</a>
 <a href="tel:+96566568265" class="dup-contact-btn">&#128222; Shahid Khan: +965-66568265</a>
 <a href="tel:+96525327651" class="dup-contact-btn">&#128222; Embassy: +965-25327651</a>
@@ -45337,8 +45335,8 @@ urduMsg.innerHTML='&#9992;&#65039; <strong>آپ پہلے ہی روانہ ہو چ
 }else if(d.status==='ROUTE_HOLD'){
 statusBox.className='dup-status pending-mofa';
 statusBox.style.background='#fff3e0';statusBox.style.color='#e65100';statusBox.style.borderColor='#ffcc80';
-statusBox.innerHTML='&#9888;&#65039; <strong>ACTION REQUIRED:</strong> Your application is on hold due to a travel route clarity issue. Please contact Mr. Awais immediately at <a href="tel:+96555977292" style="color:#c62828;font-weight:700">+965 55977292</a> to resolve this.';
-urduMsg.innerHTML='&#9888; <strong>آپ کی درخواست سفری راستے کی وضاحت کے مسئلے کی وجہ سے روک دی گئی ہے۔</strong><br>براہ کرم فوری طور پر جناب اویس سے رابطہ کریں: <a href="tel:+96555977292" style="color:#c62828;font-weight:700">+965 55977292</a><br>جب تک یہ مسئلہ حل نہیں ہوتا آپ کی درخواست پر مزید کارروائی نہیں ہو سکتی۔';
+statusBox.innerHTML='&#9888;&#65039; <strong>ACTION REQUIRED:</strong> Your application is on hold due to a travel route clarity issue. Please contact the Community Welfare Wing immediately at <a href="tel:+96525322917" style="color:#c62828;font-weight:700">+965 2532 2917</a> to resolve this.';
+urduMsg.innerHTML='&#9888; <strong>آپ کی درخواست سفری راستے کی وضاحت کے مسئلے کی وجہ سے روک دی گئی ہے۔</strong><br>براہ کرم فوری طور پر کمیونٹی ویلفیئر ونگ سے رابطہ کریں: <a href="tel:+96525322917" style="color:#c62828;font-weight:700">+965 2532 2917</a><br>جب تک یہ مسئلہ حل نہیں ہوتا آپ کی درخواست پر مزید کارروائی نہیں ہو سکتی۔';
 }else{
 statusBox.className='dup-status processing';
 statusBox.innerHTML='&#128338; Your application is being processed by the Embassy';
@@ -45555,7 +45553,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 آپ کی حتمی منظوری مکمل ہو گئی ہے! براہ کرم سفارت خانے سے فوری رابطہ کریں
 </div>
 <div style="margin:12px 0">
-<a href="tel:+96555977292" class="call-btn">&#128222; Awais: +965-55977292</a>
+<a href="tel:+96525322917" class="call-btn">&#128222; CWA Wing: +965 2532 2917</a>
 <a href="tel:+96555964923" class="call-btn">&#128222; Zahid: +965-55964923</a>
 <a href="tel:+96566568265" class="call-btn">&#128222; Shahid: +965-66568265</a>
 </div>
@@ -45716,7 +45714,7 @@ const sentToRiyadh=s.status==='PENDING_MOFA'||approved||!!s.mofa_sent_date||!!s.
 let statusClass='status-processing',label='Under Review',labelUr='درخواست زیرِ جائزہ ہے',detail=s.status_detail||'Your application is being processed by Embassy of Pakistan, Kuwait.';
 if(approved){statusClass='status-approved approved-action-banner';label='Transit Visa / Final Approval Complete';labelUr='آپ کا ٹرانزٹ ویزا منظور ہو چکا ہے۔ براہِ کرم سفری تفصیلات فوراً درج کریں، پھر سفر کے لیے اپنا سفری خط حاصل کرنے کے لیے فوری طور پر Embassy of Pakistan Kuwait تشریف لائیں۔';detail='Your transit visa / final approval is complete. Fill the travel-details form immediately, then go to Embassy of Pakistan Kuwait immediately to collect your travel letter for travel.'}
 else if(s.status==='PENDING_MOFA'){statusClass='status-pending';label='Pending MOFA KSA Approval';labelUr='آپ کی درخواست سفارت خانہ پاکستان، ریاض کو ارسال کر دی گئی ہے، جہاں اسے مرتب کرنے کے بعد حتمی منظوری کے لیے سعودی عرب کی وزارتِ خارجہ کو بھیجا جائے گا۔';detail=s.status_detail||'Your application has been forwarded to Pakistan Embassy Riyadh and is awaiting processing with MOFA KSA.'}
-else if(onHold){statusClass='status-hold';label='Application on Hold';labelUr='آپ کی درخواست سفری راستے کی وضاحت نہ ہونے کی وجہ سے روک دی گئی ہے۔ براہ کرم فوری طور پر جناب اویس سے رابطہ کریں: +965-55977292';detail='Your application is on hold due to a travel route concern. Please contact Embassy staff urgently.'}
+else if(onHold){statusClass='status-hold';label='Application on Hold';labelUr='آپ کی درخواست سفری راستے کی وضاحت نہ ہونے کی وجہ سے روک دی گئی ہے۔ براہ کرم فوری طور پر کمیونٹی ویلفیئر ونگ سے رابطہ کریں: +965 2532 2917';detail='Your application is on hold due to a travel route concern. Please contact Embassy staff urgently.'}
 function step(text,state){return`<div class="track-step ${state}"><span class="track-dot"></span><span>${text}</span></div>`}
 document.getElementById('statusBox').innerHTML=`<section class="card status-box ${statusClass}">
 <div class="status-header"><div><div class="eyebrow">Current Status</div><div class="status-title">${esc(label)}</div></div><span class="status-chip">${esc(s.tracking_number)}</span></div>
@@ -45741,7 +45739,7 @@ document.getElementById('guidanceCard').innerHTML='';
 }else{
 document.getElementById('handlingOffice').innerHTML=`<section class="sec-card handling-card"><h3 class="sc-hdr">Current Handling Office</h3><div class="sc-body"><div class="office-name">${esc(hoName)}</div><div class="office-sub">${esc(hoSub)}</div></div></section>`;
 let guideHtml='';
-if(onHold){guideHtml='<p class="card-p">Your application is on hold due to a travel route concern. Please contact <strong>Mr. Awais</strong> immediately at <a href="tel:+96555977292" style="color:#856404;font-weight:800">+965-55977292</a>.</p>'}
+if(onHold){guideHtml='<p class="card-p">Your application is on hold due to a travel route concern. Please contact <strong>the Community Welfare Wing</strong> immediately at <a href="tel:+96525322917" style="color:#856404;font-weight:800">+965 2532 2917</a>.</p>'}
 else if(sentToRiyadh){guideHtml='<ul class="guidance-list"><li>Please wait for the automated update.</li><li>Contact Riyadh Mission only if follow-up is required.</li><li>Keep your Letter No., Passport No., and Tracking No. ready.</li></ul>'}
 else{guideHtml='<ul class="guidance-list"><li>Your case is still under processing at the Embassy of Pakistan, Kuwait.</li><li>No action is required at this stage unless contacted by the Embassy.</li><li>Please check this page again for official updates.</li></ul>'}
 document.getElementById('guidanceCard').innerHTML=`<section class="sec-card guidance-card"><h3 class="sc-hdr">What You Should Do Now</h3><div class="sc-body">${guideHtml}</div></section>`;
@@ -46107,7 +46105,7 @@ Please email a copy of your passport to:<br>
 <a href="mailto:parepkuwaitcwa37@gmail.com" style="color:#006600;font-weight:700;font-size:1.15em;text-decoration:underline;display:inline;padding:0;background:none;border-radius:0">parepkuwaitcwa37@gmail.com</a>
 </div>
 </div>
-<p style="font-size:.85em;color:#999">Please do not submit multiple times. If you need to update your information, contact the Embassy directly.<br>Embassy of Pakistan: Villa 440, Street 108, Block 12, Jabriya, Kuwait<br>Tel: (+965) 25327651, 25354073<br>Emergency: Awais: +965-55977292 | Zahid: +965-55964923 | Shahid Khan: +965-66568265</p>
+<p style="font-size:.85em;color:#999">Please do not submit multiple times. If you need to update your information, contact the Embassy directly.<br>Embassy of Pakistan: Villa 440, Street 108, Block 12, Jabriya, Kuwait<br>Tel: (+965) 25327651, 25354073<br>Emergency: CWA Wing: +965 2532 2917 | Zahid: +965-55964923 | Shahid Khan: +965-66568265</p>
 <a href="__KSA_REGISTER_URL__">Submit Another Registration</a>
 <a href="__KSA_TRACK_URL__" style="display:inline-block;padding:12px 24px;background:#1565c0;color:#fff;text-decoration:none;border-radius:8px;font-weight:600;margin-top:8px">Track Your Application</a>
 </div>
@@ -46381,7 +46379,7 @@ This service is being planned to assist Pakistani workers in returning to Kuwait
 <strong style="color:#333">Embassy of Pakistan, Kuwait</strong><br>
 Villa 440, Street 108, Block 12, Jabriya, Kuwait<br>
 Tel: (+965) 25327651, 25354073 | Fax: (+965) 25327648, 25356594<br>
-<strong>Emergency Contacts:</strong> Awais: +965-55977292 | Zahid: +965-55964923 | Shahid Khan: +965-66568265
+<strong>Emergency Contacts:</strong> CWA Wing: +965 2532 2917 | Zahid: +965-55964923 | Shahid Khan: +965-66568265
 </div>
 
 <!-- Duplicate Overlay -->
@@ -46528,7 +46526,7 @@ The Embassy will review registrations and assess operational feasibility for ret
 <div class="urdu">
 آپ کی رجسٹریشن سفارت خانہ پاکستان، کویت میں پاکستان سے کویت واپسی کی ممکنہ سفری سہولت کے لیے موصول ہو گئی ہے۔ یہ معلومات طلب، آپریشنل فزیبلٹی، سعودی ٹرانزٹ ویزا معاونت، اور ممکنہ واپسی انتظامات کے جائزے کے لیے استعمال کی جائیں گی۔
 </div>
-<p style="font-size:.82em;color:#777">If you need to update your information, contact the Embassy directly.<br>Embassy of Pakistan: Villa 440, Street 108, Block 12, Jabriya, Kuwait<br>Tel: (+965) 25327651, 25354073<br>Emergency: Awais: +965-55977292 | Zahid: +965-55964923 | Shahid Khan: +965-66568265</p>
+<p style="font-size:.82em;color:#777">If you need to update your information, contact the Embassy directly.<br>Embassy of Pakistan: Villa 440, Street 108, Block 12, Jabriya, Kuwait<br>Tel: (+965) 25327651, 25354073<br>Emergency: CWA Wing: +965 2532 2917 | Zahid: +965-55964923 | Shahid Khan: +965-66568265</p>
 <a href="/travel-interest">Submit Another Registration</a>
 <a href="/travel-interest/track" style="background:#1565c0;margin-left:8px">Track Your Registration</a>
 </div>
@@ -48389,8 +48387,7 @@ __FORMS_NAV_BUTTON__
 <div class="fgp"><label>Country/Region</label><input id="sr_country" value="Kuwait"></div>
 </div>
 <div class="fg" style="margin-top:10px">
-<div class="fgp"><label>Emergency Hotline</label><textarea id="sr_hotline" rows="3">Awais: +965-55977292\nZahid: +965-55964923\nShahid Khan: +965-66568265
-Mr. Awais Saeed: +965-5597292
+<div class="fgp"><label>Emergency Hotline</label><textarea id="sr_hotline" rows="3">CWA Wing: +965 2532 2917\nZahid: +965-55964923\nShahid Khan: +965-66568265
 Mr. Zahid Iqbal: +965-55964923
 Mr. Munir Khan: +965 9856 2753</textarea></div>
 <div class="fgp"><label>Number of Stranded Pakistanis</label><input id="sr_stranded" value="Nil"></div>
@@ -48705,8 +48702,8 @@ No deterioration in ground security situation so far.</textarea>
 <div class="fgp"><label>Gmail App Password</label><input id="smtpAppPassword" type="password" placeholder="16-character app password"></div>
 </div>
 <div class="fg" style="margin-bottom:10px">
-<div class="fgp"><label>Embassy Staff Name</label><input id="smtpStaffName" value="Awais"></div>
-<div class="fgp"><label>Contact Number</label><input id="smtpContact" value="+965-55977292"></div>
+<div class="fgp"><label>Embassy Staff Name</label><input id="smtpStaffName" value="Community Welfare Wing"></div>
+<div class="fgp"><label>Contact Number</label><input id="smtpContact" value="+965 2532 2917"></div>
 <div class="fgp"><label>Embassy Hours</label><input id="smtpHours" value="Embassy opening hours"></div>
 </div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -51117,8 +51114,8 @@ const r=await api('/api/email-config');
 if(!r||r.error)return;
 document.getElementById('smtpEnabled').value=r.enabled?'enabled':'disabled';
 document.getElementById('smtpFromEmail').value=r.from_email||'';
-document.getElementById('smtpStaffName').value=r.embassy_staff_name||'Awais';
-document.getElementById('smtpContact').value=r.embassy_contact||'+965-55977292';
+document.getElementById('smtpStaffName').value=r.embassy_staff_name||'Community Welfare Wing';
+document.getElementById('smtpContact').value=r.embassy_contact||'+965 2532 2917';
 document.getElementById('smtpHours').value=r.embassy_hours||'Embassy opening hours';
 document.getElementById('smtpStatus').textContent='Saved config loaded'+(r.has_app_password?' (app password stored)':' (no app password saved)');
 }

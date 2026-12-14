@@ -121,7 +121,7 @@ export function DeathCasesPage() {
             <div style={{ flex: "1 1 520px" }}>
               <div style={{ marginBottom: 16 }}>
                 <NoticeCard type="warning" title="Urgent Cases">
-                  For immediate assistance, call +965 5597 7292. Do not wait to fill this form.
+                  For immediate assistance, call +965 2532 2917. Do not wait to fill this form.
                 </NoticeCard>
               </div>
               <Card>
@@ -230,7 +230,7 @@ export function DeathCasesPage() {
                   review.
                 </p>
                 <a
-                  href="tel:+96555977292"
+                  href="tel:+96525322917"
                   style={{
                     display: "flex",
                     gap: 7,
@@ -242,7 +242,7 @@ export function DeathCasesPage() {
                   }}
                 >
                   <Icon name="phone" size={15} color={T.green} />
-                  +965 5597 7292
+                  +965 2532 2917
                 </a>
                 <a
                   href="mailto:parepkuwaitcwa37@gmail.com"
