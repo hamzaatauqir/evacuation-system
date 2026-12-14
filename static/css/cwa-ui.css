@@ -216,3 +216,718 @@ body.cwa-ui.cwa-ad-open{overflow:hidden}
   .cwa-ad-body{padding:14px 16px 0}
   .cwa-ad-actions .cwa-btn{width:100%;min-width:0}
 }
+
+/* ── Advertisement video player + video layouts (popup and banner) ──────────
+   One copy lives in community-welfare-ui/src/styles/globals.css (React site)
+   and one in static/css/cwa-ui.css (Flask homepage + admin preview): keep the
+   two identical. Colours are literal so the block works with either set of
+   design tokens. --ar is the video's width ÷ height, set by the script. */
+
+.cwa-ad-player.cwa-ad-video {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #0b1726;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+  container-type: inline-size;
+}
+
+.cwa-ad-player-bg,
+.cwa-ad-player-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.cwa-ad-player-bg {
+  background:
+    radial-gradient(120% 70% at 15% 0%, rgba(47, 125, 78, .55), transparent 62%),
+    radial-gradient(90% 60% at 100% 100%, rgba(200, 162, 74, .26), transparent 66%),
+    linear-gradient(160deg, #0d2238 0%, #0b1726 55%, #0c2a1e 100%);
+}
+
+/* The cover picture, blurred, fills the space beside a narrower video. */
+.cwa-ad-player-poster {
+  inset: -40px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(34px) saturate(1.15);
+  opacity: .5;
+}
+
+.cwa-ad-player.cwa-ad-video video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Soft shading top and bottom so the buttons stay legible on any picture. */
+.cwa-ad-player::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(5, 12, 22, .45) 0%, transparent 22%),
+    linear-gradient(0deg, rgba(5, 12, 22, .78) 0%, transparent 30%);
+  transition: opacity .3s ease;
+}
+
+.cwa-ad-player[data-idle="true"]:not(:focus-within)::after {
+  opacity: .35;
+}
+
+.cwa-ad-player svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+  flex: none;
+}
+
+/* Big play button: shown when paused or finished. */
+.cwa-ad-bigplay {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  width: 76px;
+  height: 76px;
+  margin: -38px 0 0 -38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .45);
+  background: rgba(10, 22, 38, .5);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 0 4px;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+  transition: transform .18s ease, background .18s ease;
+}
+
+.cwa-ad-bigplay svg {
+  width: 32px;
+  height: 32px;
+}
+
+.cwa-ad-bigplay:hover {
+  transform: scale(1.06);
+  background: rgba(31, 122, 74, .85);
+}
+
+/* Buffering spinner. */
+.cwa-ad-spinner {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, .25);
+  border-top-color: #fff;
+  animation: cwaAdSpin .8s linear infinite;
+}
+
+.cwa-ad-player[data-state="loading"] .cwa-ad-spinner,
+.cwa-ad-player[data-waiting="true"] .cwa-ad-spinner {
+  display: block;
+}
+
+@keyframes cwaAdSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* "Tap for sound" pill. */
+.cwa-ad-player .cwa-ad-unmute {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .3);
+  background: rgba(10, 22, 38, .62);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .28);
+  animation: cwaAdPulse 2.4s ease-out infinite;
+}
+
+.cwa-ad-player .cwa-ad-unmute svg {
+  width: 18px;
+  height: 18px;
+}
+
+.cwa-ad-player .cwa-ad-unmute:hover {
+  background: rgba(31, 122, 74, .9);
+}
+
+.cwa-ad-player[data-muted="false"] .cwa-ad-unmute {
+  display: none;
+}
+
+@keyframes cwaAdPulse {
+  0% { box-shadow: 0 8px 22px rgba(0, 0, 0, .28), 0 0 0 0 rgba(255, 255, 255, .35); }
+  70% { box-shadow: 0 8px 22px rgba(0, 0, 0, .28), 0 0 0 12px rgba(255, 255, 255, 0); }
+  100% { box-shadow: 0 8px 22px rgba(0, 0, 0, .28), 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+
+/* Control bar. */
+.cwa-ad-controls {
+  position: absolute;
+  z-index: 5;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(10, 22, 38, .5);
+  border: 1px solid rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  transition: opacity .3s ease, transform .3s ease;
+}
+
+.cwa-ad-player[data-idle="true"]:not(:focus-within) .cwa-ad-controls {
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+}
+
+.cwa-ad-ctl {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+
+.cwa-ad-ctl:hover {
+  background: rgba(255, 255, 255, .16);
+}
+
+.cwa-ad-time {
+  flex: none;
+  min-width: 34px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, .9);
+  text-align: center;
+}
+
+.cwa-ad-seek {
+  flex: 1 1 auto;
+  min-width: 40px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background:
+    linear-gradient(90deg, #4cc47f 0, #4cc47f var(--p, 0%), rgba(255, 255, 255, .28) var(--p, 0%))
+    center / 100% 4px no-repeat;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.cwa-ad-seek:disabled {
+  cursor: default;
+  opacity: .6;
+}
+
+.cwa-ad-seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(76, 196, 127, .35), 0 2px 6px rgba(0, 0, 0, .3);
+}
+
+.cwa-ad-seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(76, 196, 127, .35);
+}
+
+.cwa-ad-seek::-moz-range-track {
+  background: transparent;
+}
+
+/* Narrow players (portrait banner, small phones): compact control bar. */
+@container (max-width: 380px) {
+  .cwa-ad-controls {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 2px;
+    padding: 4px 6px;
+  }
+  .cwa-ad-ctl {
+    width: 32px;
+    height: 32px;
+  }
+  .cwa-ad-time:last-of-type {
+    display: none;
+  }
+}
+
+.cwa-ad-player button:focus-visible,
+.cwa-ad-seek:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.cwa-ad-player:fullscreen {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+
+.cwa-ad-player:-webkit-full-screen {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+
+/* ── Popup with a video ──
+   Portrait video: video on the left, text panel on the right.
+   Landscape video, or a narrow screen: video on top, text below. */
+
+.cwa-ad-dialog.cwa-ad-dialog--video {
+  --ad-h: min(86vh, 760px);
+  display: grid;
+  grid-template-columns: auto minmax(320px, 440px);
+  grid-template-rows: minmax(0, 1fr);
+  width: auto;
+  max-width: 100%;
+  height: var(--ad-h);
+  max-height: none;
+  padding: 0;
+  border-radius: 22px;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 40px 90px rgba(3, 12, 24, .45), 0 0 0 1px rgba(255, 255, 255, .08);
+}
+
+@supports (height: 1dvh) {
+  .cwa-ad-dialog.cwa-ad-dialog--video {
+    --ad-h: min(86dvh, 760px);
+  }
+}
+
+.cwa-ad-dialog--video > .cwa-ad-player {
+  width: clamp(280px, calc(var(--ad-h) * var(--ar, .5625)), 560px);
+  border-radius: 0;
+}
+
+.cwa-ad-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f7faf8 100%);
+}
+
+.cwa-ad-panel::before {
+  content: "";
+  flex: none;
+  height: 4px;
+  background: linear-gradient(90deg, #1f7a4a 0%, #c8a24a 55%, #12355b 100%);
+}
+
+.cwa-ad-dialog--video .cwa-ad-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 30px 30px 20px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cwa-ad-dialog--video .cwa-ad-body {
+  padding: 0;
+  gap: 14px;
+}
+
+.cwa-ad-panel-foot {
+  flex: none;
+  display: grid;
+  gap: 12px;
+  padding: 16px 30px 22px;
+  border-top: 1px solid #e4ebe7;
+  background: #fff;
+}
+
+.cwa-ad-dialog--video .cwa-ad-close {
+  top: 16px;
+  right: 16px;
+  z-index: 6;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border: 1px solid rgba(15, 42, 68, .12);
+  background: rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #0f2a44;
+  font-size: 15px;
+  box-shadow: 0 6px 18px rgba(3, 12, 24, .16);
+  transition: background .15s ease, color .15s ease, transform .15s ease;
+}
+
+.cwa-ad-dialog--video .cwa-ad-close:hover {
+  background: #0f2a44;
+  color: #fff;
+  transform: rotate(90deg);
+}
+
+/* Shared text styling for the video popup and video banner. */
+.cwa-ad-dialog--video .cwa-ad-badge,
+.cwa-ad-banner--video .cwa-ad-badge {
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  background: #eaf5ee;
+  color: #1d6b42;
+  border: 1px solid #cfe6d8;
+  font-size: 11.5px;
+  letter-spacing: .12em;
+}
+
+.cwa-ad-dialog--video .cwa-ad-badge::before,
+.cwa-ad-banner--video .cwa-ad-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f9a5d;
+  box-shadow: 0 0 0 3px rgba(47, 154, 93, .2);
+}
+
+.cwa-ad-dialog--video .cwa-ad-heading,
+.cwa-ad-banner--video .cwa-ad-banner-heading {
+  font-size: clamp(20px, 1.9vw, 25px);
+  font-weight: 800;
+  line-height: 1.28;
+  letter-spacing: -.005em;
+  color: #0f2a44;
+  text-wrap: balance;
+}
+
+.cwa-ad-dialog--video .cwa-ad-desc,
+.cwa-ad-banner--video .cwa-ad-banner-desc {
+  font-size: 15px;
+  line-height: 1.75;
+  color: #3e5268;
+}
+
+.cwa-ad-dialog--video .cwa-ad-urdu {
+  padding-top: 12px;
+  border-top: 1px dashed #d9e3de;
+}
+
+/* Call-to-action button. */
+.cwa-ad-panel-foot .cwa-ad-actions,
+.cwa-ad-banner--video .cwa-ad-actions {
+  margin: 0;
+}
+
+.cwa-ad-panel-foot .cwa-ad-actions {
+  display: block;
+}
+
+.cwa-ad-panel-foot .cwa-ad-actions a,
+.cwa-ad-banner--video .cwa-ad-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  min-width: 200px;
+  margin: 0;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #22874f 0%, #155c37 100%);
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 10px 22px rgba(21, 92, 55, .28);
+  transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+
+.cwa-ad-panel-foot .cwa-ad-actions a {
+  width: 100%;
+}
+
+.cwa-ad-panel-foot .cwa-ad-actions a:hover,
+.cwa-ad-banner--video .cwa-ad-actions a:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 28px rgba(21, 92, 55, .34);
+  color: #fff;
+}
+
+.cwa-ad-panel-foot .cwa-ad-actions a:not(:has(.cwa-ad-external))::after,
+.cwa-ad-banner--video .cwa-ad-actions a:not(:has(.cwa-ad-external))::after {
+  content: "\2192";
+  font-size: 17px;
+  transition: transform .15s ease;
+}
+
+.cwa-ad-panel-foot .cwa-ad-actions a:hover::after,
+.cwa-ad-banner--video .cwa-ad-actions a:hover::after {
+  transform: translateX(3px);
+}
+
+.cwa-ad-panel-foot .cwa-ad-contact-row {
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13.5px;
+  color: #3e5268;
+}
+
+.cwa-ad-panel-foot .cwa-ad-contact-row a {
+  color: #12355b;
+}
+
+/* Landscape video: stacked, wide dialog. */
+.cwa-ad-dialog--video[data-orient="landscape"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(900px, 100%);
+  height: auto;
+  max-height: calc(100vh - 40px);
+}
+
+@supports (height: 1dvh) {
+  .cwa-ad-dialog--video[data-orient="landscape"] {
+    max-height: calc(100dvh - 40px);
+  }
+}
+
+.cwa-ad-dialog--video[data-orient="landscape"] > .cwa-ad-player {
+  width: 100%;
+  aspect-ratio: var(--ar, 1.7778);
+  max-height: 48vh;
+}
+
+/* ── Banner with a video ── */
+
+.cwa-ad-banner.cwa-ad-banner--video {
+  --banner-h: clamp(320px, 34vw, 420px);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(22px, 3vw, 40px);
+  align-items: center;
+  padding: 18px 60px 18px 18px;
+  border-radius: 22px;
+  border: 1px solid #dfe8e4;
+  background:
+    radial-gradient(70% 90% at 100% 0%, rgba(200, 162, 74, .10), transparent 60%),
+    linear-gradient(135deg, #ffffff 0%, #f6faf8 60%, #f3f7fb 100%);
+  box-shadow: 0 20px 44px rgba(15, 42, 68, .09);
+  overflow: hidden;
+}
+
+.cwa-ad-banner--video::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #1f7a4a 0%, #c8a24a 55%, #12355b 100%);
+}
+
+.cwa-ad-banner--video > .cwa-ad-player {
+  order: -1;
+  align-self: stretch;
+  height: var(--banner-h);
+  width: clamp(320px, calc(var(--banner-h) * var(--ar, .5625)), 560px);
+  border-radius: 16px;
+  box-shadow: 0 16px 34px rgba(3, 12, 24, .22);
+}
+
+.cwa-ad-banner--video .cwa-ad-banner-copy {
+  align-content: center;
+  gap: 14px;
+  padding: 12px 0;
+}
+
+.cwa-ad-banner--video .cwa-ad-banner-heading {
+  font-size: clamp(21px, 2.1vw, 28px);
+}
+
+.cwa-ad-banner--video .cwa-ad-actions {
+  margin-top: 6px;
+}
+
+.cwa-ad-banner--video .cwa-ad-banner-close {
+  top: 16px;
+  right: 16px;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-color: #dbe4e0;
+  box-shadow: 0 4px 12px rgba(3, 12, 24, .08);
+}
+
+.cwa-ad-banner--video[data-orient="landscape"] {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.cwa-ad-banner--video[data-orient="landscape"] > .cwa-ad-player {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--ar, 1.7778);
+}
+
+@media (max-width: 860px) {
+  .cwa-ad-banner.cwa-ad-banner--video,
+  .cwa-ad-banner--video[data-orient="landscape"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 14px 20px;
+  }
+  .cwa-ad-banner--video > .cwa-ad-player,
+  .cwa-ad-banner--video[data-orient="landscape"] > .cwa-ad-player {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--ar, .5625);
+    max-height: min(68vh, 560px);
+  }
+  .cwa-ad-banner--video .cwa-ad-banner-copy {
+    padding: 0 6px;
+  }
+  .cwa-ad-banner--video .cwa-ad-banner-close {
+    top: 24px;
+    right: 24px;
+    z-index: 6;
+    background: rgba(255, 255, 255, .92);
+  }
+  .cwa-ad-banner--video .cwa-ad-player .cwa-ad-unmute {
+    left: 12px;
+    top: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .cwa-ad-dialog.cwa-ad-dialog--video,
+  .cwa-ad-dialog--video[data-orient="landscape"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 20px);
+    border-radius: 18px;
+  }
+  .cwa-ad-dialog--video > .cwa-ad-player,
+  .cwa-ad-dialog--video[data-orient="landscape"] > .cwa-ad-player {
+    width: 100%;
+    aspect-ratio: var(--ar, .5625);
+    max-height: 50vh;
+  }
+  .cwa-ad-dialog--video .cwa-ad-panel-scroll {
+    padding: 18px 18px 12px;
+  }
+  .cwa-ad-panel-foot {
+    padding: 12px 18px 16px;
+  }
+  .cwa-ad-dialog--video .cwa-ad-close {
+    top: 12px;
+    right: 12px;
+  }
+  .cwa-ad-controls {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 4px;
+  }
+  .cwa-ad-banner--video .cwa-ad-actions a {
+    width: 100%;
+  }
+}
+
+@supports (height: 1dvh) {
+  @media (max-width: 760px) {
+    .cwa-ad-dialog.cwa-ad-dialog--video,
+    .cwa-ad-dialog--video[data-orient="landscape"] {
+      max-height: calc(100dvh - 20px);
+    }
+    .cwa-ad-dialog--video > .cwa-ad-player,
+    .cwa-ad-dialog--video[data-orient="landscape"] > .cwa-ad-player {
+      max-height: 50dvh;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cwa-ad-player .cwa-ad-unmute,
+  .cwa-ad-spinner {
+    animation: none;
+  }
+  .cwa-ad-controls,
+  .cwa-ad-bigplay,
+  .cwa-ad-dialog--video .cwa-ad-close {
+    transition: none;
+  }
+}
+
+/* The player's buttons set their own display; [hidden] must still win. */
+.cwa-ad-player [hidden] {
+  display: none !important;
+}

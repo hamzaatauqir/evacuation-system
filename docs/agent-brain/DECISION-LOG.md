@@ -247,3 +247,11 @@
   commit `addafd7` is the rollback point.
 - Pre-existing, unrelated: `tests/smoke/grading_letter_pdf_layout.py` fails with
   `KeyError: 'relation_text'` on baseline too (test-script bug, not server).
+
+## 2026-12-14 — Advertisement video: custom player + professional popup/banner layout
+- Owner feedback: the video popup/banner looked "very basic" (native controls collided with the close button, black bars, long text pushed the button off screen).
+- Native `controls` replaced by a custom player (both HomepageAds.tsx and site-ads.js): big play button, buffering spinner, "Tap for sound" pill, auto-hiding glass control bar (play/pause, time, seek, mute, full screen; iPhone falls back to video.webkitEnterFullscreen).
+- Black bars replaced by a brand gradient plus the cover picture blurred behind the video.
+- Layout adapts to the video's shape (`--ar` = width ÷ height from loadedmetadata, `data-orient`): portrait popup = video left + text panel right with the button pinned at the bottom; landscape or <760px = stacked. The video popup never collapses its description (the panel scrolls instead).
+- Clicks inside the player no longer count as the "first click turns sound on" gesture; tapping the picture turns sound on directly.
+- The shared CSS block is appended identically to globals.css and cwa-ui.css — keep the two copies in sync.

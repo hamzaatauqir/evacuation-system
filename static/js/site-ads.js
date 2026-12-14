@@ -143,36 +143,106 @@
   }
 
   /**
-   * Clicks that must not switch the sound on: the video's own controls (they
-   * toggle mute themselves), the close buttons, and the dimmed backdrop.
+   * Clicks that must not switch the sound on: anything inside the video
+   * player (its controls and the picture handle sound themselves), the close
+   * buttons, and the dimmed backdrop.
    */
   function clickClosesOrControls(target) {
     if (!target || !target.closest) return false;
     if (target.classList && target.classList.contains('cwa-ad-overlay')) return true;
-    return !!target.closest('video, .cwa-ad-close, .cwa-ad-banner-close');
+    return !!target.closest('.cwa-ad-player, .cwa-ad-close, .cwa-ad-banner-close');
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var ICON_PATHS = {
+    play: 'M8 5.14v13.72a1 1 0 0 0 1.52.85l10.8-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z',
+    pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
+    sound: 'M4 9v6h4l5 4V5L8 9H4zm12.5 3A4.5 4.5 0 0 0 14 7.97v8.06A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z',
+    muted: 'M4 9v6h4l5 4V5L8 9H4zm12.59 3L14 9.41 15.41 8 18 10.59 20.59 8 22 9.41 19.41 12 22 14.59 20.59 16 18 13.41 15.41 16 14 14.59z',
+    expand: 'M4 9V4h5v2H6v3H4zm10-5h6v5h-2V6h-4V4zM4 15h2v3h3v2H4v-5zm14 3v-3h2v5h-5v-2h3z'
+  };
+
+  function icon(name) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    var path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', ICON_PATHS[name]);
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function setIcon(button, name) {
+    if (button.getAttribute('data-icon') === name) return;
+    button.setAttribute('data-icon', name);
+    while (button.firstChild) button.removeChild(button.firstChild);
+    button.appendChild(icon(name));
+  }
+
+  function formatTime(seconds) {
+    var total = isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+    var secs = total % 60;
+    return Math.floor(total / 60) + ':' + (secs < 10 ? '0' : '') + secs;
+  }
+
+  /** CSS url() for an admin-supplied media path; quotes/backslashes/newlines escaped. */
+  function cssUrl(url) {
+    return 'url("' + String(url).replace(/["\\\n\r]/g, function (c) { return encodeURIComponent(c); }) + '")';
+  }
+
+  /** Width ÷ height assumed until the video's own size is known (portrait phone video). */
+  var DEFAULT_ASPECT = 9 / 16;
+
+  /** Apply a video's shape to its layout container (popup dialog or banner card). */
+  function applyAspect(container, aspect) {
+    if (!container || !(aspect > 0)) return;
+    container.style.setProperty('--ar', aspect.toFixed(4));
+    container.setAttribute('data-orient', aspect >= 1.15 ? 'landscape' : 'portrait');
+  }
+
+  function playQuietly(video, onRefused) {
+    try {
+      var p = video.play();
+      if (p && p.catch) p.catch(function () { if (onRefused) onRefused(); });
+    } catch (_err) {
+      if (onRefused) onRefused();
+    }
   }
 
   /**
-   * Advertisement video (popup or banner): starts with sound when the browser
-   * allows it. Browsers block sound until the visitor has clicked or tapped
-   * the page, so it may start muted; the sound then switches on at the
-   * visitor's first click anywhere (one-shot), with a "Tap for sound" button
-   * meanwhile; the placement's image
-   * is the cover picture. If the video cannot play, it is replaced by the
-   * image (onFail). With `deferred`, nothing plays until wrap.cwaStart() is
-   * called — the banner uses this to wait for the popup and for visibility.
+   * Advertisement video player (popup or banner), with its own controls.
+   * Starts with sound when the browser allows it. Browsers block sound until
+   * the visitor has clicked or tapped the page, so it may start muted; the
+   * sound then switches on at the visitor's first click outside the player
+   * (one-shot), or when they tap the picture or "Tap for sound". The
+   * placement's image is the cover picture and a soft blurred backdrop. If
+   * the video cannot play, it is replaced by the image (onFail). With
+   * `deferred`, nothing plays until wrap.cwaStart() is called — the banner
+   * uses this to wait for the popup and for visibility. onAspect(width ÷
+   * height) lets the caller fit the layout to the video.
    */
-  function buildVideo(popup, onFail, deferred, extraClass) {
-    var wrap = el('div', 'cwa-ad-media cwa-ad-video' + (extraClass ? ' ' + extraClass : ''));
-    var video = document.createElement('video');
+  function buildVideo(popup, onFail, deferred, extraClass, onAspect) {
+    var wrap = el('div', 'cwa-ad-media cwa-ad-video cwa-ad-player' + (extraClass ? ' ' + extraClass : ''));
     var reduced = false;
     try {
       reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     } catch (_err) {}
+
+    var bg = el('div', 'cwa-ad-player-bg');
+    bg.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(bg);
+    if (popup.image) {
+      var posterLayer = el('div', 'cwa-ad-player-poster');
+      posterLayer.setAttribute('aria-hidden', 'true');
+      posterLayer.style.backgroundImage = cssUrl(popup.image);
+      wrap.appendChild(posterLayer);
+    }
+
+    var video = document.createElement('video');
     video.muted = true;
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
-    video.setAttribute('controls', '');
     video.setAttribute('preload', reduced || deferred ? 'metadata' : 'auto');
     if (popup.image) video.setAttribute('poster', popup.image);
     video.setAttribute('aria-label', popup.heading || popup.alt || popup.disclosure || 'Announcement video');
@@ -186,39 +256,192 @@
     video.setAttribute('src', popup.video);
     wrap.appendChild(video);
 
+    var spinner = el('span', 'cwa-ad-spinner');
+    spinner.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(spinner);
+
+    var bigPlay = el('button', 'cwa-ad-bigplay');
+    bigPlay.setAttribute('type', 'button');
+    bigPlay.setAttribute('aria-label', 'Play video');
+    bigPlay.appendChild(icon('play'));
+    wrap.appendChild(bigPlay);
+
     var unmute = el('button', 'cwa-ad-unmute');
     unmute.setAttribute('type', 'button');
-    var icon = el('span', '', '🔊 ');
-    icon.setAttribute('aria-hidden', 'true');
-    unmute.appendChild(icon);
-    unmute.appendChild(document.createTextNode('Tap for sound'));
-    unmute.addEventListener('click', function () {
-      document.removeEventListener('click', onFirstClick, true);
-      video.muted = false;
-      try {
-        var p = video.play();
-        if (p && p.catch) p.catch(function () {});
-      } catch (_err) {}
-    });
-    video.addEventListener('volumechange', function () {
-      unmute.style.display = video.muted ? '' : 'none';
-    });
+    unmute.appendChild(icon('muted'));
+    unmute.appendChild(el('span', '', 'Tap for sound'));
     wrap.appendChild(unmute);
 
+    var controls = el('div', 'cwa-ad-controls');
+    var playBtn = el('button', 'cwa-ad-ctl');
+    playBtn.setAttribute('type', 'button');
+    var timeNow = el('span', 'cwa-ad-time', '0:00');
+    timeNow.setAttribute('aria-hidden', 'true');
+    var seek = document.createElement('input');
+    seek.className = 'cwa-ad-seek';
+    seek.setAttribute('type', 'range');
+    seek.setAttribute('min', '0');
+    seek.setAttribute('max', '0');
+    seek.setAttribute('step', '0.1');
+    seek.setAttribute('aria-label', 'Video position');
+    seek.value = '0';
+    seek.disabled = true;
+    var timeTotal = el('span', 'cwa-ad-time', '0:00');
+    timeTotal.setAttribute('aria-hidden', 'true');
+    var muteBtn = el('button', 'cwa-ad-ctl');
+    muteBtn.setAttribute('type', 'button');
+    var fullBtn = el('button', 'cwa-ad-ctl');
+    fullBtn.setAttribute('type', 'button');
+    fullBtn.setAttribute('aria-label', 'Full screen');
+    fullBtn.appendChild(icon('expand'));
+    controls.appendChild(playBtn);
+    controls.appendChild(timeNow);
+    controls.appendChild(seek);
+    controls.appendChild(timeTotal);
+    controls.appendChild(muteBtn);
+    controls.appendChild(fullBtn);
+    wrap.appendChild(controls);
+
+    var state = reduced || deferred ? 'paused' : 'loading';
+    var waiting = false;
+    var idle = false;
+    var idleTimer = null;
+    var pointerType = 'mouse';
     var startedOnce = false;
+    var awaitingGesture = false;
+
+    function sync() {
+      wrap.setAttribute('data-state', state);
+      wrap.setAttribute('data-muted', video.muted ? 'true' : 'false');
+      wrap.setAttribute('data-idle', idle && state === 'playing' ? 'true' : 'false');
+      wrap.setAttribute('data-waiting', waiting && state !== 'paused' ? 'true' : 'false');
+      bigPlay.hidden = !(state === 'paused' || state === 'ended');
+      unmute.hidden = !video.muted;
+      var playing = state === 'playing';
+      setIcon(playBtn, playing ? 'pause' : 'play');
+      playBtn.setAttribute('aria-label', playing ? 'Pause video' : 'Play video');
+      setIcon(muteBtn, video.muted ? 'muted' : 'sound');
+      muteBtn.setAttribute('aria-label', video.muted ? 'Turn sound on' : 'Mute');
+    }
+
+    function syncTime() {
+      var duration = isFinite(video.duration) ? video.duration : 0;
+      var current = Math.min(video.currentTime || 0, duration);
+      timeNow.textContent = formatTime(current);
+      timeTotal.textContent = formatTime(duration);
+      seek.setAttribute('max', String(duration));
+      seek.disabled = !duration;
+      seek.value = String(current);
+      seek.setAttribute('aria-valuetext', formatTime(current) + ' of ' + formatTime(duration));
+      seek.style.setProperty('--p', (duration ? Math.min(100, current / duration * 100) : 0).toFixed(2) + '%');
+    }
+
+    // Controls fade away while the video plays untouched, and come back on
+    // pointer movement, focus or pause.
+    function wake() {
+      idle = false;
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(function () { idle = true; sync(); }, 2600);
+      sync();
+    }
+
+    function play() {
+      startedOnce = true;
+      playQuietly(video, function () { state = 'paused'; sync(); });
+    }
+
+    function togglePlay() {
+      if (video.paused || video.ended) play();
+      else video.pause();
+      wake();
+    }
+
+    function soundOn() {
+      awaitingGesture = false;
+      document.removeEventListener('click', onFirstClick, true);
+      video.muted = false;
+      if (video.paused) play();
+      wake();
+    }
 
     function onFirstClick(event) {
       if (clickClosesOrControls(event.target)) return;
       document.removeEventListener('click', onFirstClick, true);
+      awaitingGesture = false;
       if (!video.isConnected || !video.muted) return;
       video.muted = false;
-      if (video.paused) {
-        try {
-          var resumed = video.play();
-          if (resumed && resumed.catch) resumed.catch(function () {});
-        } catch (_err) {}
-      }
+      if (video.paused) playQuietly(video);
     }
+
+    function toggleFullscreen() {
+      try {
+        if (document.fullscreenElement) {
+          var exiting = document.exitFullscreen && document.exitFullscreen();
+          if (exiting && exiting.catch) exiting.catch(function () {});
+        } else if (document.webkitFullscreenElement) {
+          if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } else if (wrap.requestFullscreen) {
+          var entering = wrap.requestFullscreen();
+          if (entering && entering.catch) entering.catch(function () {});
+        } else if (wrap.webkitRequestFullscreen) {
+          wrap.webkitRequestFullscreen();
+        } else if (video.webkitEnterFullscreen) {
+          // iPhone: only the video element itself can go full screen.
+          video.webkitEnterFullscreen();
+        }
+      } catch (_err) { /* full screen is optional */ }
+    }
+
+    bigPlay.addEventListener('click', play);
+    playBtn.addEventListener('click', togglePlay);
+    unmute.addEventListener('click', soundOn);
+    muteBtn.addEventListener('click', function () {
+      if (video.muted) soundOn();
+      else { video.muted = true; wake(); }
+    });
+    fullBtn.addEventListener('click', toggleFullscreen);
+    seek.addEventListener('input', function () {
+      var next = parseFloat(seek.value);
+      if (isFinite(next)) {
+        try { video.currentTime = next; } catch (_err) {}
+      }
+      syncTime();
+      wake();
+    });
+
+    // Tapping the picture: sound on if it is still waiting for a gesture; on
+    // a touch screen with the controls hidden, just bring them back;
+    // otherwise play/pause.
+    video.addEventListener('click', function () {
+      if (video.muted && awaitingGesture) { soundOn(); return; }
+      if (pointerType === 'touch' && idle && !video.paused) { wake(); return; }
+      togglePlay();
+    });
+    wrap.addEventListener('pointerdown', function (event) {
+      pointerType = event.pointerType || 'mouse';
+    });
+    wrap.addEventListener('pointermove', function (event) {
+      if (event.pointerType === 'mouse') wake();
+    });
+    wrap.addEventListener('mouseleave', function () {
+      if (state === 'playing') { idle = true; sync(); }
+    });
+
+    video.addEventListener('loadedmetadata', function () {
+      syncTime();
+      if (onAspect && video.videoWidth > 0 && video.videoHeight > 0) {
+        try { onAspect(video.videoWidth / video.videoHeight); } catch (_err) {}
+      }
+    });
+    video.addEventListener('durationchange', syncTime);
+    video.addEventListener('timeupdate', syncTime);
+    video.addEventListener('play', function () { state = 'playing'; wake(); });
+    video.addEventListener('playing', function () { waiting = false; state = 'playing'; sync(); });
+    video.addEventListener('pause', function () { state = video.ended ? 'ended' : 'paused'; sync(); });
+    video.addEventListener('ended', function () { state = 'ended'; sync(); });
+    video.addEventListener('waiting', function () { waiting = true; sync(); });
+    video.addEventListener('canplay', function () { waiting = false; sync(); });
+    video.addEventListener('volumechange', sync);
 
     wrap.cwaStart = function () {
       if (reduced || startedOnce) return;
@@ -231,13 +454,12 @@
         if (!err || err.name !== 'NotAllowedError') return;
         // Sound refused until the visitor interacts: play muted for now.
         video.muted = true;
+        awaitingGesture = true;
         document.addEventListener('click', onFirstClick, true);
-        try {
-          var muted = video.play();
-          if (muted && muted.catch) muted.catch(function () {});
-        } catch (_err) {}
+        playQuietly(video, function () { state = 'paused'; sync(); });
       });
     };
+    sync();
     if (!deferred) wrap.cwaStart();
     return wrap;
   }
@@ -300,12 +522,27 @@
     closeBtn.setAttribute('aria-label', 'Close advertisement');
     dialog.appendChild(closeBtn);
 
-    var media = popup.video
-      ? buildVideo(popup, function () { return buildPicture(popup, 'cwa-ad-media', true); })
-      : buildPicture(popup, 'cwa-ad-media', true);
+    // With a video: the video beside (portrait) or above (landscape, narrow
+    // screens) a text panel whose button stays pinned at the bottom.
+    var media;
+    if (popup.video) {
+      dialog.className = 'cwa-ad-dialog cwa-ad-dialog--video';
+      applyAspect(dialog, DEFAULT_ASPECT);
+      media = buildVideo(popup, function () {
+        // The video failed: fall back to the plain picture layout.
+        dialog.className = 'cwa-ad-dialog';
+        dialog.removeAttribute('data-orient');
+        return buildPicture(popup, 'cwa-ad-media', true);
+      }, false, '', function (aspect) { applyAspect(dialog, aspect); });
+    } else {
+      media = buildPicture(popup, 'cwa-ad-media', true);
+    }
     if (media) dialog.appendChild(media);
 
     var body = el('div', 'cwa-ad-body');
+    // The button and contact details go here: the pinned panel footer for a
+    // video popup, otherwise straight after the text.
+    var foot = popup.video ? el('div', 'cwa-ad-panel-foot') : body;
     body.appendChild(el('span', 'cwa-ad-badge', popup.disclosure || 'Announcement'));
 
     if (popup.heading) {
@@ -331,7 +568,7 @@
       if (ctaAttrs) {
         var actions = el('div', 'cwa-ad-actions');
         actions.appendChild(buildLink(popup.ctaLabel, ctaAttrs, 'cwa-btn primary cwa-ad-cta'));
-        body.appendChild(actions);
+        foot.appendChild(actions);
       }
     }
 
@@ -352,9 +589,18 @@
         contactRow.appendChild(buildLink(popup.website, webAttrs, 'cwa-ad-website'));
       }
     }
-    if (contactRow.childNodes.length) body.appendChild(contactRow);
+    if (contactRow.childNodes.length) foot.appendChild(contactRow);
 
-    dialog.appendChild(body);
+    if (popup.video) {
+      var panel = el('div', 'cwa-ad-panel');
+      var panelScroll = el('div', 'cwa-ad-panel-scroll');
+      panelScroll.appendChild(body);
+      panel.appendChild(panelScroll);
+      if (foot.childNodes.length) panel.appendChild(foot);
+      dialog.appendChild(panel);
+    } else {
+      dialog.appendChild(body);
+    }
     overlay.appendChild(dialog);
 
     // Focus management: trap Tab inside the dialog, restore focus on close.
@@ -456,9 +702,14 @@
     var bannerVideo = null;
     var media;
     if (banner.video) {
+      card.className = 'cwa-campaign-card cwa-ad-banner cwa-ad-banner--video';
+      applyAspect(card, DEFAULT_ASPECT);
       bannerVideo = buildVideo(banner, function () {
+        // The video failed: fall back to the plain picture layout.
+        card.className = 'cwa-campaign-card cwa-ad-banner';
+        card.removeAttribute('data-orient');
         return buildPicture(banner, 'cwa-ad-media cwa-ad-banner-media', false);
-      }, true, 'cwa-ad-banner-media');
+      }, true, 'cwa-ad-banner-media', function (aspect) { applyAspect(card, aspect); });
       media = bannerVideo;
     } else {
       media = buildPicture(banner, 'cwa-ad-media cwa-ad-banner-media', false);
