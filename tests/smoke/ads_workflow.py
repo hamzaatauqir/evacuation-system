@@ -143,8 +143,11 @@ def build_mp4(size=4096, brand=b'isom', codec=b'avc1'):
     return body + b'\r\n'
 
 
-def upload_video(cookie, ad_id, filename, file_bytes):
-    body, ctype = multipart({'ad_id': str(ad_id)}, 'file', filename, file_bytes)
+def upload_video(cookie, ad_id, filename, file_bytes, slot=None):
+    fields = {'ad_id': str(ad_id)}
+    if slot is not None:
+        fields['slot'] = slot
+    body, ctype = multipart(fields, 'file', filename, file_bytes)
     status, _, payload = request('POST', '/api/admin/advertisements/upload-video',
                                  body=body, cookie=cookie, headers={'Content-Type': ctype})
     try:
@@ -636,6 +639,68 @@ def main(argv):
     _, _, body = jreq('GET', f'/api/admin/advertisements/audit?id={ad1}', cookie=admin)
     events = {row.get('event_type') for row in body.get('items', [])}
     check('audit records video events', {'video_uploaded', 'video_removed'} <= events, str(sorted(events)))
+
+    print('— Banner video —')
+    for role, cookie in operators.items():
+        if cookie:
+            status, _ = upload_video(cookie, ad1, 'clip.mp4', build_mp4(), slot='banner')
+            check(f'{role} banner video upload denied 403', status == 403, f'(got {status})')
+    _, body = upload_video(admin, ad1, 'clip.mp4', build_mp4(), slot='sidebar')
+    check('unknown video slot rejected', body.get('success') is False and 'slot' in str(body.get('error')), str(body)[:120])
+    _, _, body = jreq('POST', '/api/admin/advertisements/remove-video', {'id': ad1, 'slot': 'sidebar'}, cookie=admin)
+    check('remove with unknown slot rejected', body.get('success') is False, str(body)[:120])
+
+    _, body = upload_video(admin, ad1, 'Service Launch.mp4', mp4)  # popup, no slot field (old contract)
+    popup_name = (body.get('item') or {}).get('popup_video', '')
+    check('upload without slot still targets popup', bool(popup_name) and not (body.get('item') or {}).get('banner_video'),
+          str(body)[:160])
+    banner_mp4 = build_mp4(120_000)
+    _, body = upload_video(admin, ad1, 'Banner Clip.mp4', banner_mp4, slot='banner')
+    item = body.get('item') or {}
+    banner_name = item.get('banner_video', '')
+    check('banner video accepted', body.get('success') is True, str(body)[:160])
+    check('banner video stored with generated name',
+          bool(re.match(r'^ad\d+_bannervideo_\d{14}_[0-9a-f]{12}\.mp4$', banner_name or '')), banner_name)
+    check('banner upload leaves popup video untouched', item.get('popup_video') == popup_name)
+    _, body = upload_video(admin, ad1, 'iphone.mov', build_mp4(brand=b'qt  '), slot='banner')
+    check('banner .mov rejected', body.get('success') is False)
+    check('failed banner upload keeps banner video', detail(admin, ad1).get('banner_video') == banner_name)
+    status, headers, data = request('GET', f'/ads/media/{banner_name}', headers={'Range': 'bytes=0-9'})
+    check('banner video Range 206', status == 206 and data == banner_mp4[:10], f'(got {status})')
+
+    _, _, body = jreq('POST', '/api/admin/advertisements/save',
+                      save_payload_from(detail(admin, ad1), banner_enabled='1',
+                                        banner_heading='Video banner test'), cookie=admin)
+    check('enable banner on ad1', body.get('success') is True, str(body)[:160])
+    if detail(admin, ad1).get('status') != 'ACTIVE':
+        jreq('POST', '/api/admin/advertisements/status',
+             {'id': ad1, 'action': 'activate', 'confirm_conflict': '1'}, cookie=admin)
+    _, _, payload = homepage_payload()
+    banner = (payload or {}).get('banner') if isinstance(payload, dict) else None
+    check('homepage payload carries banner video',
+          bool(banner) and str(banner.get('video', '')).endswith('/ads/media/' + banner_name), str(banner)[:200])
+    check('popup payload keeps its own video',
+          str(((payload or {}).get('popup') or {}).get('video', '')).endswith('/ads/media/' + popup_name))
+    _, _, body = jreq('GET', '/api/public/advertisements/active')
+    api_banner = ((body or {}).get('advertisement') or {}).get('banner') or {}
+    check('public API carries banner video',
+          str(api_banner.get('video', '')).endswith('/ads/media/' + banner_name), str(api_banner)[:200])
+    status, _, raw = request('GET', '/static/js/site-ads.js')
+    check('site-ads.js defers banner video', b'startWhenVisible' in raw and b'cwaStart' in raw)
+
+    _, _, body = jreq('POST', '/api/admin/advertisements/duplicate', {'id': ad1}, cookie=admin)
+    dup = body.get('item') or {}
+    check('duplicate carries banner video', dup.get('banner_video') == banner_name, str(dup.get('banner_video')))
+    if dup.get('id'):
+        jreq('POST', '/api/admin/advertisements/status', {'id': dup['id'], 'action': 'archive'}, cookie=admin)
+
+    _, _, body = jreq('POST', '/api/admin/advertisements/remove-video', {'id': ad1, 'slot': 'banner'}, cookie=admin)
+    item = body.get('item') or {}
+    check('remove banner video', body.get('success') is True and item.get('banner_video') == '', str(body)[:160])
+    check('removing banner video keeps popup video', item.get('popup_video') == popup_name)
+    _, _, payload = homepage_payload()
+    banner = (payload or {}).get('banner') if isinstance(payload, dict) else None
+    check('banner payload video empty after removal', bool(banner) and banner.get('video') == '', str(banner)[:160])
 
     print('— Cleanup (archive test ads; rows retained for audit) —')
     for ad_id in (ad1, ad3):

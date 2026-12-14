@@ -839,6 +839,17 @@ textarea.f-input { resize: vertical; min-height: 90px; }
   cursor: pointer;
 }
 
+/* Banner video: same footprint as a banner image, rounded, never cropped. */
+.cwa-ad-banner-media.cwa-ad-video {
+  border-radius: 12px;
+  overflow: hidden;
+  align-self: center;
+}
+
+.cwa-ad-banner-media.cwa-ad-video video {
+  max-height: 260px;
+}
+
 .cwa-ad-unmute:hover {
   background: var(--navy);
 }

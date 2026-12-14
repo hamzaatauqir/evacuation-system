@@ -1,5 +1,21 @@
 # Decision Log — Embassy Portal
 
+## 2026-12-14 — Banner video (follow-up to popup video)
+
+- The banner gets its **own** optional video slot (column `banner_video`,
+  additive), mirroring how it has its own image. Video code is now slot-based:
+  `core.VIDEO_COLUMNS = {'popup': 'popup_video', 'banner': 'banner_video'}`;
+  `upload-video` / `remove-video` take `slot` (missing = `popup`, so the
+  original contract still works; unknown slots are rejected).
+- **Never two videos at once:** the banner video does not start while the
+  popup is open; it starts (muted, "Tap for sound") after the popup closes and
+  once at least half of it is on screen (IntersectionObserver). A banner that
+  is never scrolled to only loads metadata. Banner image = cover + fallback.
+- Verified 2026-12-14: `ads_workflow.py` 149/149 (20 new banner checks), all
+  other suites green, `vite build` OK; Chrome on Flask homepage + React site:
+  banner held at 0:00 while popup played, started after close, unmute works
+  with a real click.
+
 ## 2026-12-14 — Popup video for homepage advertisements
 
 - **What:** optional video on the large homepage popup (not the banner), uploaded

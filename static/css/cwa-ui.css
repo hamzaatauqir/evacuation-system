@@ -179,6 +179,8 @@ body.cwa-ui.cwa-ad-open{overflow:hidden}
 .cwa-ad-dialog>.cwa-ad-video{border-radius:18px 18px 0 0;overflow:hidden}
 .cwa-ad-video video{display:block;width:100%;height:auto;max-height:58vh;max-height:58dvh;object-fit:contain;background:#000}
 .cwa-ad-unmute{position:absolute;top:10px;left:10px;z-index:2;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(15,23,42,.78);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.cwa-ad-banner-media.cwa-ad-video{border-radius:12px;overflow:hidden;align-self:center}
+.cwa-ad-banner-media.cwa-ad-video video{max-height:260px}
 .cwa-ad-unmute:hover{background:var(--cwa-navy)}
 .cwa-ad-unmute:focus-visible{outline:3px solid var(--cwa-green);outline-offset:2px}
 .cwa-ad-body{padding:18px 22px 0;display:grid;gap:10px;justify-items:start}

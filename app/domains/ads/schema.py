@@ -2,7 +2,7 @@
 
 Called from init_db() in server.py inside a try/except guard, mirroring the
 hostel module bootstrap. Never alters existing tables beyond additive,
-idempotent column adds (popup_video, 2026-12-14). Image and video binaries are
+idempotent column adds (popup_video, banner_video — 2026-12-14). Image and video binaries are
 never stored here — only generated filenames under the ad_uploads directory.
 """
 
@@ -71,8 +71,9 @@ def ensure_schema(db):
     CREATE INDEX IF NOT EXISTS idx_webad_audit_created
         ON website_ad_audit(created_at);
     """)
-    _ensure_column(db, 'website_advertisements', 'popup_video',
-                   "TEXT NOT NULL DEFAULT ''")
+    for column in ('popup_video', 'banner_video'):
+        _ensure_column(db, 'website_advertisements', column,
+                       "TEXT NOT NULL DEFAULT ''")
     db.commit()
 
 

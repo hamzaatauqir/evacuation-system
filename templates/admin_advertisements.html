@@ -214,12 +214,12 @@ legend{font-size:13px;font-weight:800;color:var(--navy);padding:0 6px}
       <div class="imgslot videoslot">
         <strong>Popup video (optional)</strong>
         <div class="hint">Plays automatically as soon as the popup opens, above the heading, supporting text and call-to-action link. It starts muted (browsers do not allow sound to start on its own); visitors get a “Tap for sound” button. The popup image above is used as the cover picture while the video loads, and shown instead if a visitor’s browser cannot play it.</div>
-        <div id="videoPreview"></div>
+        <div id="videoPreview_popup"></div>
         <div class="vrow">
-          <input type="file" id="videoInput" accept=".mp4,.webm,video/mp4,video/webm" onchange="uploadVideo(this)">
-          <button type="button" class="warn hidden" id="btnRemoveVideo" onclick="removeVideo()">Remove video</button>
+          <input type="file" id="videoInput_popup" accept=".mp4,.webm,video/mp4,video/webm" onchange="uploadVideo(this,'popup')">
+          <button type="button" class="warn hidden" id="btnRemoveVideo_popup" onclick="removeVideo('popup')">Remove video</button>
         </div>
-        <div class="progress hidden" id="videoProgress"><div></div></div>
+        <div class="progress hidden" id="videoProgress_popup"><div></div></div>
         <div class="hint">MP4 (H.264) or WebM · max 40 MB. Keep it short: a 30–60 second clip exported at 720p is usually under 20 MB. iPhone videos: share/export as MP4 (“Most Compatible”) first.</div>
       </div>
     </fieldset>
@@ -272,6 +272,18 @@ legend{font-size:13px;font-weight:800;color:var(--navy);padding:0 6px}
           <div class="imgpreview"></div>
           <input type="file" accept=".jpg,.jpeg,.png,.webp" onchange="uploadImage(this,'banner_mobile')">
         </div>
+      </div>
+
+      <div class="imgslot videoslot">
+        <strong>Banner video (optional)</strong>
+        <div class="hint">Plays inside the banner, muted, with a “Tap for sound” button. It waits until the visitor has closed the popup and scrolled the banner into view, so two videos never play at once. The banner image is used as its cover picture and as the fallback.</div>
+        <div id="videoPreview_banner"></div>
+        <div class="vrow">
+          <input type="file" id="videoInput_banner" accept=".mp4,.webm,video/mp4,video/webm" onchange="uploadVideo(this,'banner')">
+          <button type="button" class="warn hidden" id="btnRemoveVideo_banner" onclick="removeVideo('banner')">Remove video</button>
+        </div>
+        <div class="progress hidden" id="videoProgress_banner"><div></div></div>
+        <div class="hint">MP4 (H.264) or WebM · max 40 MB. A short clip (15–30 seconds) works best in the banner.</div>
       </div>
     </fieldset>
 
@@ -359,7 +371,8 @@ function fillForm(item){
       box.appendChild(none);
     }
   });
-  renderVideoSlot(item, saved);
+  renderVideoSlot(item, saved, 'popup');
+  renderVideoSlot(item, saved, 'banner');
   document.getElementById('editorMeta').textContent = item
     ? ('Content version v' + item.content_version + ' · status ' + item.effective_status + ' · last updated ' + (item.updated_at_kw_display||'') + ' by ' + (item.updated_by||''))
     : 'Not saved yet — save before uploading images, previewing or activating.';
@@ -405,15 +418,15 @@ async function uploadImage(input, slot){
 
 const MAX_VIDEO_MB = 40;
 
-function renderVideoSlot(item, saved){
-  const box = document.getElementById('videoPreview');
+function renderVideoSlot(item, saved, slot){
+  const box = document.getElementById('videoPreview_' + slot);
   box.textContent = '';
-  const name = item ? (item.popup_video || '') : '';
+  const name = item ? (item[slot + '_video'] || '') : '';
   if (name) {
     const v = document.createElement('video');
     v.src = '/ads/media/' + encodeURIComponent(name);
     v.controls = true; v.muted = true; v.playsInline = true; v.preload = 'metadata';
-    v.setAttribute('aria-label', 'Current popup video');
+    v.setAttribute('aria-label', 'Current ' + slot + ' video');
     box.appendChild(v);
   } else {
     const none = document.createElement('div');
@@ -421,13 +434,13 @@ function renderVideoSlot(item, saved){
     none.textContent = 'No video uploaded.';
     box.appendChild(none);
   }
-  const input = document.getElementById('videoInput');
+  const input = document.getElementById('videoInput_' + slot);
   input.disabled = !saved; input.value = '';
-  document.getElementById('btnRemoveVideo').classList.toggle('hidden', !name);
-  document.getElementById('videoProgress').classList.add('hidden');
+  document.getElementById('btnRemoveVideo_' + slot).classList.toggle('hidden', !name);
+  document.getElementById('videoProgress_' + slot).classList.add('hidden');
 }
 
-function uploadVideo(input){
+function uploadVideo(input, slot){
   if (!CURRENT || !CURRENT.id) { showMsg('Save the advertisement first, then upload the video.', false); input.value=''; return; }
   const file = input.files && input.files[0];
   if (!file) return;
@@ -437,8 +450,9 @@ function uploadVideo(input){
   }
   const fd = new FormData();
   fd.append('ad_id', String(CURRENT.id));
+  fd.append('slot', slot);
   fd.append('file', file);
-  const bar = document.getElementById('videoProgress');
+  const bar = document.getElementById('videoProgress_' + slot);
   const fill = bar.firstElementChild;
   bar.classList.remove('hidden'); fill.style.width = '0';
   input.disabled = true;
@@ -451,20 +465,20 @@ function uploadVideo(input){
     if (!j.success) { input.disabled = false; input.value=''; bar.classList.add('hidden'); showMsg(j.error || 'Upload failed. The previous video is unchanged.', false); return; }
     fillForm(j.item);
     if (j.warning) { const m = document.getElementById('formMsg'); m.textContent = 'Video uploaded. Note: ' + j.warning; m.className = 'msg warn'; }
-    else showMsg('Video uploaded. Use Preview to see it in the popup.', true);
+    else showMsg('Video uploaded (' + slot + '). Use Preview to see it on the homepage.', true);
     loadList();
   };
   xhr.onerror = () => { input.disabled = false; input.value=''; bar.classList.add('hidden'); showMsg('Upload failed — check the connection and try again. The previous video is unchanged.', false); };
   xhr.send(fd);
 }
 
-async function removeVideo(){
+async function removeVideo(slot){
   if (!CURRENT || !CURRENT.id) return;
-  if (!confirm('Remove the video from this advertisement? The popup will show its image instead.')) return;
-  const {status, body} = await jpost('/api/admin/advertisements/remove-video', {id: CURRENT.id});
+  if (!confirm('Remove the ' + slot + ' video from this advertisement? The ' + slot + ' will show its image instead.')) return;
+  const {status, body} = await jpost('/api/admin/advertisements/remove-video', {id: CURRENT.id, slot: slot});
   if (!body.success) { showMsg(body.error || ('Remove failed (HTTP ' + status + ')'), false); return; }
   fillForm(body.item);
-  showMsg('Video removed.', true);
+  showMsg('Video removed (' + slot + ').', true);
   loadList();
 }
 

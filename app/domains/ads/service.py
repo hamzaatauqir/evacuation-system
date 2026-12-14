@@ -19,7 +19,7 @@ from .audit import write_audit
 PUBLIC_FIELDS = (
     'language', 'disclosure_label', 'popup_enabled', 'banner_enabled',
     'popup_image', 'popup_mobile_image', 'banner_image', 'banner_mobile_image',
-    'popup_video',
+    'popup_video', 'banner_video',
     'image_alt_text', 'heading', 'heading_ur', 'description', 'description_ur',
     'cta_label', 'cta_url', 'cta_new_tab', 'contact_number', 'external_website',
     'banner_heading', 'banner_heading_ur', 'banner_description',
@@ -358,7 +358,7 @@ def duplicate_ad(data, user):
         copy_fields = ['campaign_reference', 'language', 'disclosure_label',
                        'popup_enabled', 'banner_enabled',
                        'popup_image', 'popup_mobile_image', 'banner_image', 'banner_mobile_image',
-                       'popup_video',
+                       'popup_video', 'banner_video',
                        'image_alt_text', 'heading', 'heading_ur', 'description', 'description_ur',
                        'cta_label', 'cta_url', 'cta_new_tab', 'contact_number', 'external_website',
                        'banner_heading', 'banner_heading_ur', 'banner_description',
@@ -431,12 +431,19 @@ def attach_image(fields, original_name, raw, user):
         db.close()
 
 
-def _set_video(db, row, stored, user, event, note):
-    old_name = str(row[core.VIDEO_COLUMN] or '')
+def _video_slot(value):
+    """Normalise the requested video slot. Missing -> 'popup' (the original,
+    pre-banner API contract); anything unknown -> None."""
+    slot = core.clean_text(value, 20).lower() or 'popup'
+    return slot if slot in core.VIDEO_COLUMNS else None
+
+
+def _set_video(db, row, column, stored, user, event, note):
+    old_name = str(row[column] or '')
     new_version = int(row['content_version'] or 1) + 1
     db.execute(
         f"""UPDATE website_advertisements
-               SET {core.VIDEO_COLUMN} = ?, content_version = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP
+               SET {column} = ?, content_version = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP
              WHERE id = ?""",
         [stored, new_version, user['user'], row['id']])
     write_audit(db, row['id'], event, actor=user['user'],
@@ -446,7 +453,7 @@ def _set_video(db, row, stored, user, event, note):
 
 
 def attach_video(fields, original_name, raw, user):
-    """Validate + store an uploaded popup video, then point popup_video at it.
+    """Validate + store an uploaded video, then point the slot's column at it.
 
     Same additive model as attach_image: the file is written first, the column
     changes only after storage succeeds, and the previous file is kept.
@@ -458,6 +465,10 @@ def attach_video(fields, original_name, raw, user):
         ad_id = int(fields.get('ad_id') or 0)
     except (TypeError, ValueError):
         ad_id = 0
+    slot = _video_slot(fields.get('slot'))
+    if slot is None:
+        return {'success': False, 'error': 'Invalid video slot.'}
+    column = core.VIDEO_COLUMNS[slot]
     if original_name is None:
         return {'success': False, 'error': 'No video file received. Choose a file and try again.'}
 
@@ -473,13 +484,13 @@ def attach_video(fields, original_name, raw, user):
         if err:
             return {'success': False, 'error': err}
         try:
-            stored = media.store_image(ad_id, 'popupvideo', raw, ext)
+            stored = media.store_image(ad_id, f'{slot}video', raw, ext)
         except Exception as exc:
             print(f'[Ads] video store failed: {exc}', flush=True)
             return {'success': False, 'error': 'The video could not be stored. The previous video is unchanged.'}
 
-        fresh = _set_video(db, row, stored, user, 'video_uploaded',
-                           f'popup video, {len(raw)} bytes')
+        fresh = _set_video(db, row, column, stored, user, 'video_uploaded',
+                           f'{slot} video, {len(raw)} bytes')
         result = {'success': True, 'item': _admin_dict(fresh), 'stored_name': stored}
         if warning:
             result['warning'] = warning
@@ -489,9 +500,13 @@ def attach_video(fields, original_name, raw, user):
 
 
 def remove_video(data, user):
-    """Detach the popup video (the file itself is kept — v1 never deletes media)."""
+    """Detach a placement's video (the file itself is kept — v1 never deletes media)."""
     if not core.user_can_manage(user):
         return {'success': False, 'error': 'Access denied', 'status': 403}
+    slot = _video_slot(data.get('slot'))
+    if slot is None:
+        return {'success': False, 'error': 'Invalid video slot.'}
+    column = core.VIDEO_COLUMNS[slot]
     try:
         ad_id = int(data.get('id') or 0)
     except (TypeError, ValueError):
@@ -503,9 +518,9 @@ def remove_video(data, user):
             return {'success': False, 'error': 'Advertisement not found.', 'status': 404}
         if row['status'] == 'ARCHIVED':
             return {'success': False, 'error': 'Archived advertisements cannot be edited.'}
-        if not str(row[core.VIDEO_COLUMN] or ''):
-            return {'success': False, 'error': 'This advertisement has no video.'}
-        fresh = _set_video(db, row, '', user, 'video_removed', 'popup video detached')
+        if not str(row[column] or ''):
+            return {'success': False, 'error': f'This advertisement has no {slot} video.'}
+        fresh = _set_video(db, row, column, '', user, 'video_removed', f'{slot} video detached')
         return {'success': True, 'item': _admin_dict(fresh)}
     finally:
         db.close()
@@ -549,6 +564,7 @@ def _banner_dict(row, base_path):
         'lang': row['language'],
         'image': _media_url(base_path, row['banner_image']),
         'mobileImage': _media_url(base_path, row['banner_mobile_image']),
+        'video': _media_url(base_path, row['banner_video']),
         'alt': row['image_alt_text'],
         'heading': row['banner_heading'],
         'headingUr': row['banner_heading_ur'],

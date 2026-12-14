@@ -101,30 +101,69 @@ interface AdVideoProps {
   poster: string;
   label: string;
   onFail: () => void;
+  /** Hold autoplay (and pause) while true — e.g. the banner while the popup is open. */
+  hold?: boolean;
+  /** Only start once at least half the video is on screen (inline placements). */
+  startWhenVisible?: boolean;
+  className?: string;
 }
 
 /**
- * Popup video. Starts on its own as soon as the popup opens — muted, because
+ * Advertisement video (popup or banner). Starts on its own — muted, because
  * every major browser blocks autoplay with sound — and offers a clear
- * "Tap for sound" control. The popup image is the cover picture while it
- * loads; if the video cannot play, onFail swaps the image back in.
+ * "Tap for sound" control. The placement's image is the cover picture while
+ * it loads; if the video cannot play, onFail swaps the image back in.
+ *
+ * The banner passes `hold` while the popup is open and `startWhenVisible`, so
+ * two videos never play at once and an off-screen banner never downloads.
  */
-function AdVideo({ src, poster, label, onFail }: AdVideoProps) {
+function AdVideo({ src, poster, label, onFail, hold = false, startWhenVisible = false, className }: AdVideoProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const startedRef = useRef(false);
   const [muted, setMuted] = useState(true);
+  const [visible, setVisible] = useState(!startWhenVisible);
   const autoplay = useMemo(() => !prefersReducedMotion(), []);
+
+  useEffect(() => {
+    startedRef.current = false;
+    // Set the property, not just the attribute: iOS checks it before play().
+    if (videoRef.current) videoRef.current.muted = true;
+  }, [src]);
+
+  useEffect(() => {
+    if (!startWhenVisible) return;
+    const video = videoRef.current;
+    if (!video || typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [startWhenVisible, src]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    // Set the property, not just the attribute: iOS checks it before play().
-    video.muted = true;
-    if (autoplay) {
-      video.play()?.catch(() => {
-        /* autoplay refused (e.g. data saver) — the play button remains */
-      });
+    if (hold) {
+      if (!video.paused) video.pause();
+      return;
     }
-  }, [src, autoplay]);
+    if (!autoplay || !visible || startedRef.current) return;
+    startedRef.current = true;
+    video.muted = true;
+    video.play()?.catch(() => {
+      /* autoplay refused (e.g. data saver) — the play button remains */
+    });
+  }, [hold, visible, autoplay, src]);
 
   const unmute = () => {
     const video = videoRef.current;
@@ -136,17 +175,16 @@ function AdVideo({ src, poster, label, onFail }: AdVideoProps) {
   };
 
   return (
-    <div className="cwa-ad-media cwa-ad-video">
+    <div className={className ? `cwa-ad-media cwa-ad-video ${className}` : "cwa-ad-media cwa-ad-video"}>
       <video
         ref={videoRef}
         src={src}
         poster={poster || undefined}
         aria-label={label}
-        autoPlay={autoplay}
         muted
         playsInline
         controls
-        preload={autoplay ? "auto" : "metadata"}
+        preload={autoplay && !startWhenVisible ? "auto" : "metadata"}
         onError={onFail}
         onVolumeChange={(event) => setMuted(event.currentTarget.muted)}
       />
@@ -389,7 +427,17 @@ function AdPopupDialog({ popup, onClose }: { popup: AdPopup; onClose: () => void
 
 // ── Banner ─────────────────────────────────────────────────────────
 
-function AdBannerCard({ banner, onDismiss }: { banner: AdBanner; onDismiss: () => void }) {
+function AdBannerCard({
+  banner,
+  onDismiss,
+  holdVideo,
+}: {
+  banner: AdBanner;
+  onDismiss: () => void;
+  holdVideo: boolean;
+}) {
+  const [videoFailed, setVideoFailed] = useState(false);
+  const showVideo = Boolean(banner.video) && !videoFailed;
   return (
     <article
       className="cwa-ad-banner"
@@ -411,12 +459,24 @@ function AdBannerCard({ banner, onDismiss }: { banner: AdBanner; onDismiss: () =
           </div>
         ) : null}
       </div>
-      <AdMedia
-        image={banner.image}
-        mobileImage={banner.mobileImage}
-        alt={banner.alt}
-        className="cwa-ad-banner-media"
-      />
+      {showVideo ? (
+        <AdVideo
+          src={banner.video || ""}
+          poster={banner.image}
+          label={banner.heading || banner.alt || banner.disclosure || "Announcement video"}
+          onFail={() => setVideoFailed(true)}
+          hold={holdVideo}
+          startWhenVisible
+          className="cwa-ad-banner-media"
+        />
+      ) : (
+        <AdMedia
+          image={banner.image}
+          mobileImage={banner.mobileImage}
+          alt={banner.alt}
+          className="cwa-ad-banner-media"
+        />
+      )}
       {banner.dismissible ? (
         <button
           type="button"
@@ -535,7 +595,11 @@ export function HomepageAds({ payloadOverride }: HomepageAdsProps = {}) {
     <>
       {banner && !bannerHidden ? (
         <div className="cwa-ad-banner-slot">
-          <AdBannerCard banner={banner} onDismiss={dismissBanner} />
+          <AdBannerCard
+            banner={banner}
+            onDismiss={dismissBanner}
+            holdVideo={Boolean(popup && popupOpen)}
+          />
         </div>
       ) : null}
       {popup && popupOpen && typeof document !== "undefined"

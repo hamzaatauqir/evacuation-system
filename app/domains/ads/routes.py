@@ -252,7 +252,7 @@ def handle_post(handler, path, body):
     if path == '/api/admin/advertisements/upload-video':
         content_type = handler.headers.get('Content-Type') or ''
         original_name, raw, fields = media.extract_video_upload(
-            body, content_type, text_fields=('ad_id',))
+            body, content_type, text_fields=('ad_id', 'slot'))
         _send_api_result(handler, service.attach_video(fields, original_name, raw, user))
         return
 

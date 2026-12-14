@@ -143,12 +143,14 @@
   }
 
   /**
-   * Popup video: autoplays muted (browsers block autoplay with sound) with a
-   * "Tap for sound" button; the popup image is the cover picture. If the
-   * video cannot play, it is replaced by the image (onFail).
+   * Advertisement video (popup or banner): autoplays muted (browsers block
+   * autoplay with sound) with a "Tap for sound" button; the placement's image
+   * is the cover picture. If the video cannot play, it is replaced by the
+   * image (onFail). With `deferred`, nothing plays until wrap.cwaStart() is
+   * called — the banner uses this to wait for the popup and for visibility.
    */
-  function buildVideo(popup, onFail) {
-    var wrap = el('div', 'cwa-ad-media cwa-ad-video');
+  function buildVideo(popup, onFail, deferred, extraClass) {
+    var wrap = el('div', 'cwa-ad-media cwa-ad-video' + (extraClass ? ' ' + extraClass : ''));
     var video = document.createElement('video');
     var reduced = false;
     try {
@@ -158,8 +160,7 @@
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('controls', '');
-    video.setAttribute('preload', reduced ? 'metadata' : 'auto');
-    if (!reduced) video.setAttribute('autoplay', '');
+    video.setAttribute('preload', reduced || deferred ? 'metadata' : 'auto');
     if (popup.image) video.setAttribute('poster', popup.image);
     video.setAttribute('aria-label', popup.heading || popup.alt || popup.disclosure || 'Announcement video');
     video.addEventListener('error', function () {
@@ -190,13 +191,37 @@
     });
     wrap.appendChild(unmute);
 
-    if (!reduced) {
+    var startedOnce = false;
+    wrap.cwaStart = function () {
+      if (reduced || startedOnce) return;
+      startedOnce = true;
+      video.muted = true;
       try {
         var started = video.play();
         if (started && started.catch) started.catch(function () {});
       } catch (_err) {}
-    }
+    };
+    if (!deferred) wrap.cwaStart();
     return wrap;
+  }
+
+  /** Start a deferred video once at least half of it is on screen. */
+  function startWhenVisible(wrap) {
+    if (!wrap || !wrap.cwaStart) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      wrap.cwaStart();
+      return;
+    }
+    var observer = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) {
+          observer.disconnect();
+          wrap.cwaStart();
+          return;
+        }
+      }
+    }, { threshold: 0.5 });
+    observer.observe(wrap);
   }
 
   function buildLink(label, attrs, className) {
@@ -227,7 +252,7 @@
 
   // ── Popup ────────────────────────────────────────────────────────
 
-  function renderPopup(popup, isPreview) {
+  function renderPopup(popup, isPreview, onClosed) {
     var overlay = el('div', 'cwa-ad-overlay');
     var dialog = el('div', 'cwa-ad-dialog');
     dialog.setAttribute('role', 'dialog');
@@ -340,6 +365,9 @@
       if (previousFocus && typeof previousFocus.focus === 'function') {
         try { previousFocus.focus(); } catch (_err) {}
       }
+      if (onClosed) {
+        try { onClosed(); } catch (_err) {}
+      }
     }
 
     closeBtn.addEventListener('click', close);
@@ -361,10 +389,10 @@
 
   function renderBanner(banner, isPreview) {
     var slot = document.getElementById('cwaAdBannerSlot');
-    if (!slot) return;
+    if (!slot) return null;
     if (!isPreview && banner.dismissible &&
         storageGet(window.localStorage, bannerDismissalKey(banner.id, banner.v))) {
-      return;
+      return null;
     }
 
     var card = el('article', 'cwa-campaign-card cwa-ad-banner');
@@ -388,7 +416,16 @@
     }
     card.appendChild(copy);
 
-    var media = buildPicture(banner, 'cwa-ad-media cwa-ad-banner-media', false);
+    var bannerVideo = null;
+    var media;
+    if (banner.video) {
+      bannerVideo = buildVideo(banner, function () {
+        return buildPicture(banner, 'cwa-ad-media cwa-ad-banner-media', false);
+      }, true, 'cwa-ad-banner-media');
+      media = bannerVideo;
+    } else {
+      media = buildPicture(banner, 'cwa-ad-media cwa-ad-banner-media', false);
+    }
     if (media) card.appendChild(media);
 
     if (banner.dismissible) {
@@ -396,6 +433,10 @@
       dismissBtn.setAttribute('type', 'button');
       dismissBtn.setAttribute('aria-label', 'Dismiss this ' + (banner.disclosure || 'announcement').toLowerCase());
       dismissBtn.addEventListener('click', function () {
+        var v = card.querySelector('video');
+        if (v) {
+          try { v.pause(); } catch (_err) {}
+        }
         if (card.parentNode) card.parentNode.removeChild(card);
         if (!isPreview) {
           storageSet(window.localStorage, bannerDismissalKey(banner.id, banner.v), String(Date.now()));
@@ -405,6 +446,7 @@
     }
 
     slot.appendChild(card);
+    return bannerVideo;
   }
 
   // ── Init ─────────────────────────────────────────────────────────
@@ -421,9 +463,11 @@
       var isPreview = !!payload.preview;
       if (isPreview) renderPreviewRibbon();
 
+      var bannerVideo = null;
       if (payload.banner) {
-        try { renderBanner(payload.banner, isPreview); } catch (_err) {}
+        try { bannerVideo = renderBanner(payload.banner, isPreview); } catch (_err) {}
       }
+      var popupShown = false;
       if (payload.popup) {
         var show = isPreview || shouldShowPopup(payload.popup, {
           localValue: storageGet(window.localStorage,
@@ -433,9 +477,14 @@
           now: Date.now()
         });
         if (show) {
-          try { renderPopup(payload.popup, isPreview); } catch (_err) {}
+          try {
+            // The banner video waits until the popup closes: never two at once.
+            renderPopup(payload.popup, isPreview, function () { startWhenVisible(bannerVideo); });
+            popupShown = true;
+          } catch (_err) {}
         }
       }
+      if (!popupShown) startWhenVisible(bannerVideo);
     } catch (_err) {
       // Advertisement failures must never affect the homepage.
     }

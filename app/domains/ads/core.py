@@ -58,10 +58,13 @@ SLOT_COLUMNS = {
     'banner': 'banner_image',
     'banner_mobile': 'banner_mobile_image',
 }
-# Popup-only video (2026-12-14). Lives in its own column so the popup image
-# keeps working as the video's cover picture and as the fallback whenever the
-# browser cannot play the file.
-VIDEO_COLUMN = 'popup_video'
+# Optional videos (popup 2026-12-14, banner added the same day). Each lives in
+# its own column so the placement's image keeps working as the video's cover
+# picture and as the fallback whenever the browser cannot play the file.
+VIDEO_COLUMNS = {
+    'popup': 'popup_video',
+    'banner': 'banner_video',
+}
 
 # Image upload limits (owner-approved v1 values).
 MAX_IMAGE_BYTES = 4 * 1024 * 1024   # 4 MB

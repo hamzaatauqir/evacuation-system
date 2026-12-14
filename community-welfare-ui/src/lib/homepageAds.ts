@@ -51,6 +51,8 @@ export interface AdBanner {
   lang: string;
   image: string;
   mobileImage: string;
+  /** Optional banner video URL; absent from older backends. */
+  video?: string;
   alt: string;
   heading: string;
   headingUr: string;
