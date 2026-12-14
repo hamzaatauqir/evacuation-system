@@ -58,12 +58,20 @@ SLOT_COLUMNS = {
     'banner': 'banner_image',
     'banner_mobile': 'banner_mobile_image',
 }
+# Popup-only video (2026-12-14). Lives in its own column so the popup image
+# keeps working as the video's cover picture and as the fallback whenever the
+# browser cannot play the file.
+VIDEO_COLUMN = 'popup_video'
 
 # Image upload limits (owner-approved v1 values).
 MAX_IMAGE_BYTES = 4 * 1024 * 1024   # 4 MB
 MAX_IMAGE_DIMENSION = 4000          # px, each side
 MIN_IMAGE_WIDTH = 400               # px
 MAX_IMAGE_PIXELS = 16_000_000       # decompression-bomb guard (checked pre-decode)
+
+# Video upload limit. Must stay below server.py MAX_REQUEST_BODY_BYTES (50 MB
+# default) — the whole multipart body is held in memory while it is parsed.
+MAX_VIDEO_BYTES = 40 * 1024 * 1024  # 40 MB
 
 # Strictly admin-only management (owner decision #1). Enforced in-handler
 # even though route-level RBAC would also admit operator roles.

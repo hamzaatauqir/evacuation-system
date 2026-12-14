@@ -1,7 +1,8 @@
 """Website Advertisements module — additive, idempotent SQLite schema.
 
 Called from init_db() in server.py inside a try/except guard, mirroring the
-hostel module bootstrap. Never alters existing tables. Image binaries are
+hostel module bootstrap. Never alters existing tables beyond additive,
+idempotent column adds (popup_video, 2026-12-14). Image and video binaries are
 never stored here — only generated filenames under the ad_uploads directory.
 """
 
@@ -70,4 +71,13 @@ def ensure_schema(db):
     CREATE INDEX IF NOT EXISTS idx_webad_audit_created
         ON website_ad_audit(created_at);
     """)
+    _ensure_column(db, 'website_advertisements', 'popup_video',
+                   "TEXT NOT NULL DEFAULT ''")
     db.commit()
+
+
+def _ensure_column(db, table, column, ddl):
+    """Additive, idempotent column add for databases created before it existed."""
+    existing = {row[1] for row in db.execute(f'PRAGMA table_info({table})').fetchall()}
+    if column not in existing:
+        db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {ddl}')

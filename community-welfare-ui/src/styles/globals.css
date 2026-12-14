@@ -805,6 +805,49 @@ textarea.f-input { resize: vertical; min-height: 90px; }
   object-position: top center;
 }
 
+/* Popup video: capped height so the heading and service link stay visible
+   below it; contain (letterboxed on black) so nothing is ever cropped. */
+.cwa-ad-video {
+  position: relative;
+  background: #000;
+}
+
+.cwa-ad-video video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 58vh;
+  max-height: 58dvh;
+  object-fit: contain;
+  background: #000;
+}
+
+.cwa-ad-unmute {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .4);
+  background: rgba(15, 23, 42, .78);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cwa-ad-unmute:hover {
+  background: var(--navy);
+}
+
+.cwa-ad-unmute:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
 .cwa-ad-body {
   padding: 18px 22px 20px;
   display: grid;

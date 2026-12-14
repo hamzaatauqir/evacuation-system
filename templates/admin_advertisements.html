@@ -55,6 +55,12 @@ legend{font-size:13px;font-weight:800;color:var(--navy);padding:0 6px}
 .audit-table{max-height:320px;overflow:auto;display:block}
 .form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
 .hidden{display:none}
+.videoslot{margin-top:12px;border-color:#9fb3c8;background:#f8fafc}
+.videoslot video{display:block;width:100%;max-width:420px;max-height:240px;margin:8px 0;border-radius:6px;background:#000}
+.videoslot .vrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.progress{height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:8px;max-width:420px}
+.progress>div{height:100%;width:0;background:var(--green);transition:width .2s}
+.msg.warn{display:block;background:#fef9c3;border:1px solid #fde68a;color:#854d0e}
 @media(max-width:900px){.grid2,.grid3,.imgslots{grid-template-columns:1fr}.tablewrap{overflow-x:auto}}
 </style>
 </head>
@@ -204,6 +210,18 @@ legend{font-size:13px;font-weight:800;color:var(--navy);padding:0 6px}
         </div>
       </div>
       <div class="hint">JPEG, PNG or WebP · max 4 MB · max 4000×4000 px · min width 400 px · SVG not accepted. Save the advertisement once before uploading images.</div>
+
+      <div class="imgslot videoslot">
+        <strong>Popup video (optional)</strong>
+        <div class="hint">Plays automatically as soon as the popup opens, above the heading, supporting text and call-to-action link. It starts muted (browsers do not allow sound to start on its own); visitors get a “Tap for sound” button. The popup image above is used as the cover picture while the video loads, and shown instead if a visitor’s browser cannot play it.</div>
+        <div id="videoPreview"></div>
+        <div class="vrow">
+          <input type="file" id="videoInput" accept=".mp4,.webm,video/mp4,video/webm" onchange="uploadVideo(this)">
+          <button type="button" class="warn hidden" id="btnRemoveVideo" onclick="removeVideo()">Remove video</button>
+        </div>
+        <div class="progress hidden" id="videoProgress"><div></div></div>
+        <div class="hint">MP4 (H.264) or WebM · max 40 MB. Keep it short: a 30–60 second clip exported at 720p is usually under 20 MB. iPhone videos: share/export as MP4 (“Most Compatible”) first.</div>
+      </div>
     </fieldset>
 
     <fieldset>
@@ -341,6 +359,7 @@ function fillForm(item){
       box.appendChild(none);
     }
   });
+  renderVideoSlot(item, saved);
   document.getElementById('editorMeta').textContent = item
     ? ('Content version v' + item.content_version + ' · status ' + item.effective_status + ' · last updated ' + (item.updated_at_kw_display||'') + ' by ' + (item.updated_by||''))
     : 'Not saved yet — save before uploading images, previewing or activating.';
@@ -381,6 +400,71 @@ async function uploadImage(input, slot){
   if (!j.success) { showMsg(j.error || 'Upload failed. The previous image is unchanged.', false); input.value=''; return; }
   fillForm(j.item);
   showMsg('Image uploaded (' + slot + ').', true);
+  loadList();
+}
+
+const MAX_VIDEO_MB = 40;
+
+function renderVideoSlot(item, saved){
+  const box = document.getElementById('videoPreview');
+  box.textContent = '';
+  const name = item ? (item.popup_video || '') : '';
+  if (name) {
+    const v = document.createElement('video');
+    v.src = '/ads/media/' + encodeURIComponent(name);
+    v.controls = true; v.muted = true; v.playsInline = true; v.preload = 'metadata';
+    v.setAttribute('aria-label', 'Current popup video');
+    box.appendChild(v);
+  } else {
+    const none = document.createElement('div');
+    none.className = 'none';
+    none.textContent = 'No video uploaded.';
+    box.appendChild(none);
+  }
+  const input = document.getElementById('videoInput');
+  input.disabled = !saved; input.value = '';
+  document.getElementById('btnRemoveVideo').classList.toggle('hidden', !name);
+  document.getElementById('videoProgress').classList.add('hidden');
+}
+
+function uploadVideo(input){
+  if (!CURRENT || !CURRENT.id) { showMsg('Save the advertisement first, then upload the video.', false); input.value=''; return; }
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
+    showMsg('This video is ' + (file.size / 1048576).toFixed(1) + ' MB — the limit is ' + MAX_VIDEO_MB + ' MB. Shorten it or export it at 720p and try again.', false);
+    input.value=''; return;
+  }
+  const fd = new FormData();
+  fd.append('ad_id', String(CURRENT.id));
+  fd.append('file', file);
+  const bar = document.getElementById('videoProgress');
+  const fill = bar.firstElementChild;
+  bar.classList.remove('hidden'); fill.style.width = '0';
+  input.disabled = true;
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/admin/advertisements/upload-video');
+  xhr.withCredentials = true;
+  xhr.upload.onprogress = (e) => { if (e.lengthComputable) fill.style.width = Math.round(e.loaded * 100 / e.total) + '%'; };
+  xhr.onload = () => {
+    let j; try { j = JSON.parse(xhr.responseText); } catch (_e) { j = {success:false, error:'Upload failed (HTTP ' + xhr.status + '). The previous video is unchanged.'}; }
+    if (!j.success) { input.disabled = false; input.value=''; bar.classList.add('hidden'); showMsg(j.error || 'Upload failed. The previous video is unchanged.', false); return; }
+    fillForm(j.item);
+    if (j.warning) { const m = document.getElementById('formMsg'); m.textContent = 'Video uploaded. Note: ' + j.warning; m.className = 'msg warn'; }
+    else showMsg('Video uploaded. Use Preview to see it in the popup.', true);
+    loadList();
+  };
+  xhr.onerror = () => { input.disabled = false; input.value=''; bar.classList.add('hidden'); showMsg('Upload failed — check the connection and try again. The previous video is unchanged.', false); };
+  xhr.send(fd);
+}
+
+async function removeVideo(){
+  if (!CURRENT || !CURRENT.id) return;
+  if (!confirm('Remove the video from this advertisement? The popup will show its image instead.')) return;
+  const {status, body} = await jpost('/api/admin/advertisements/remove-video', {id: CURRENT.id});
+  if (!body.success) { showMsg(body.error || ('Remove failed (HTTP ' + status + ')'), false); return; }
+  fillForm(body.item);
+  showMsg('Video removed.', true);
   loadList();
 }
 

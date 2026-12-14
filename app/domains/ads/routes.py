@@ -8,9 +8,9 @@ send_json/send_html helpers (security headers included).
 Management endpoints are strictly admin-role only (owner decision #1): the
 portal's require_auth() runs first, then an explicit in-handler role check —
 operator / operator_special are rejected even though route-level RBAC would
-admit them. The public surfaces are /ads/media/* (read-only images with
-generated names), the payload server.py embeds into the homepage, and
-PUBLIC_ACTIVE_PATH (read-only JSON for the cross-origin React site).
+admit them. The public surfaces are /ads/media/* (read-only images and
+videos with generated names, Range-capable), the payload server.py embeds
+into the homepage, and PUBLIC_ACTIVE_PATH (read-only JSON for the cross-origin React site).
 """
 import json
 import re
@@ -92,21 +92,55 @@ def _multipart_text_fields(body, content_type, field_names):
     return values
 
 
+_STREAM_CHUNK = 256 * 1024
+
+
 def _send_media(handler, target, mime):
-    """Serve a stored ad image. Names are unique per upload, so an immutable
-    long-lived cache is safe and replaces never serve stale content."""
+    """Serve a stored ad image or video. Names are unique per upload, so an
+    immutable long-lived cache is safe and replaces never serve stale content.
+
+    Honours single byte-range requests (206 / 416): Safari and iOS will not
+    play a video unless the server answers Range. The file is streamed in
+    chunks rather than read whole, so a 40 MB video never sits in memory.
+    """
     try:
-        raw = target.read_bytes()
+        size = target.stat().st_size
+        fh = open(target, 'rb')
     except Exception:
         handler.send_json({'success': False, 'error': 'File not found'}, 404)
         return
-    handler.send_response(200)
-    handler.send_header('Content-Type', mime)
-    handler.send_header('Content-Length', str(len(raw)))
-    handler.send_header('Cache-Control', 'public, max-age=31536000, immutable')
-    handler._security_headers()
-    handler.end_headers()
-    handler.wfile.write(raw)
+    with fh:
+        rng = media.parse_range(handler.headers.get('Range'), size)
+        if rng == 'unsatisfiable':
+            handler.send_response(416)
+            handler.send_header('Content-Range', f'bytes */{size}')
+            handler.send_header('Content-Length', '0')
+            handler._security_headers()
+            handler.end_headers()
+            return
+        start, end = rng if rng else (0, size - 1)
+        length = max(0, end - start + 1)
+        handler.send_response(206 if rng else 200)
+        handler.send_header('Content-Type', mime)
+        handler.send_header('Content-Length', str(length))
+        handler.send_header('Accept-Ranges', 'bytes')
+        if rng:
+            handler.send_header('Content-Range', f'bytes {start}-{end}/{size}')
+        handler.send_header('Cache-Control', 'public, max-age=31536000, immutable')
+        handler._security_headers()
+        handler.end_headers()
+        try:
+            fh.seek(start)
+            remaining = length
+            while remaining > 0:
+                chunk = fh.read(min(_STREAM_CHUNK, remaining))
+                if not chunk:
+                    break
+                handler.wfile.write(chunk)
+                remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            # Video players routinely abort a range mid-stream (seek, close).
+            pass
 
 
 _PREVIEW_HEADERS = {
@@ -215,6 +249,13 @@ def handle_post(handler, path, body):
     if not user:
         return
 
+    if path == '/api/admin/advertisements/upload-video':
+        content_type = handler.headers.get('Content-Type') or ''
+        original_name, raw, fields = media.extract_video_upload(
+            body, content_type, text_fields=('ad_id',))
+        _send_api_result(handler, service.attach_video(fields, original_name, raw, user))
+        return
+
     if path == '/api/admin/advertisements/upload-image':
         content_type = handler.headers.get('Content-Type') or ''
         extract = core.dep('extract_multipart_upload')
@@ -230,6 +271,8 @@ def handle_post(handler, path, body):
         _send_api_result(handler, service.save_ad(data, user))
     elif path == '/api/admin/advertisements/status':
         _send_api_result(handler, service.set_status(data, user))
+    elif path == '/api/admin/advertisements/remove-video':
+        _send_api_result(handler, service.remove_video(data, user))
     elif path == '/api/admin/advertisements/duplicate':
         _send_api_result(handler, service.duplicate_ad(data, user))
     else:

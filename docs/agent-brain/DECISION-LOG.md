@@ -1,5 +1,37 @@
 # Decision Log — Embassy Portal
 
+## 2026-12-14 — Popup video for homepage advertisements
+
+- **What:** optional video on the large homepage popup (not the banner), uploaded
+  from `/admin/advertisements`. Plays as soon as the popup opens, above the
+  existing heading / description / call-to-action link. New column
+  `popup_video` (additive `ALTER TABLE` in `ads/schema.py`, idempotent).
+- **Autoplay is always muted** — every major browser blocks autoplay with
+  sound. A "Tap for sound" button unmutes; native controls are shown.
+  `prefers-reduced-motion` visitors get the cover image + play button instead.
+- **Popup image = cover picture + fallback:** used as `poster`, and swapped back
+  in if the video fails to load/play (React `onError` and site-ads.js).
+- **Formats:** MP4 or WebM only, max 40 MB (below the 50 MB request cap — the
+  body is held in memory). Extension and container signature must agree;
+  `.mov`/QuickTime-brand files are refused with "export as MP4". HEVC/H.265 MP4
+  (iPhone default) is accepted with a warning. No server-side transcoding (no
+  ffmpeg on the host).
+- **Byte-exact upload reader** `media.extract_video_upload` (offset-based, no
+  per-part copies); the shared `extract_multipart_upload` strips trailing CR/LF.
+- **Range support:** `/ads/media/*` now answers single byte-range requests
+  (206/416, `Accept-Ranges`) and streams in 256 KB chunks — Safari/iOS will not
+  play video otherwise. Applies to images too (harmless).
+- Upload and remove both bump `content_version` (audited `video_uploaded` /
+  `video_removed`); remove detaches only, files never deleted (v1 policy);
+  duplicate carries the video.
+- Bandwidth note: every popup view downloads the video from the Render backend;
+  keep clips short (30–60 s at 720p is usually under 20 MB).
+- Verified 2026-12-14: `ads_video_unit.py` 43/43, `ads_workflow.py` 129/129
+  (Pillow venv, no SKIP), `ads_module.py` 39/39, `ads_public_api.py` 43/43,
+  `routes.py` 70, `site_ads_logic.mjs` 26/26, React `npm run smoke` all green,
+  `vite build` OK. Browser-verified in Chrome on both the Flask homepage and
+  the React site (cross-origin): muted autoplay, unmute, close, image fallback.
+
 ## 2026-12-13 — Legal & OPF now links to the external legal service
 
 - **Owner decision:** every public "Legal & OPF" entry point on cwakuwait.com

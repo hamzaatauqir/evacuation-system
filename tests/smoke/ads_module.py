@@ -58,6 +58,8 @@ def main(argv):
         ('POST', '/api/admin/advertisements/status', b'{}'),
         ('POST', '/api/admin/advertisements/duplicate', b'{}'),
         ('POST', '/api/admin/advertisements/upload-image', b''),
+        ('POST', '/api/admin/advertisements/upload-video', b''),
+        ('POST', '/api/admin/advertisements/remove-video', b'{}'),
     ]:
         status, _, _ = request(base, method, path, body=body,
                                headers=json_hdr if body is not None else None)

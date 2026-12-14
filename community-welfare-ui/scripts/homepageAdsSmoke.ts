@@ -114,6 +114,8 @@ check("short description stays expanded (backwards compatible)", shouldCollapseD
 check("no poster never collapses", shouldCollapseDetails(popup({ image: "", description: longText })) === false);
 check("combined en+ur length counts", shouldCollapseDetails(popup({ description: "x".repeat(200), descriptionUr: "ی".repeat(200) })) === true);
 check("null popup -> false", shouldCollapseDetails(null) === false);
+check("video without poster still collapses long text", shouldCollapseDetails(popup({ image: "", video: "https://x.example/ads/media/a.mp4", description: longText })) === true);
+check("payload without video field stays valid (older backend)", shouldCollapseDetails(popup({ description: "Short." })) === false);
 
 console.log("");
 if (failures.length) {

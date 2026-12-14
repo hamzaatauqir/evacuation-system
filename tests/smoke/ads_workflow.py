@@ -5,7 +5,7 @@ Covers: permissions (admin vs operator/operator_special/unauth), lifecycle
 (create/update/duplicate/activate/pause/archive), scheduling windows
 (Kuwait-time boundaries), activation conflicts, optimistic locking,
 content_version semantics, image uploads (accept + reject matrix, additive
-replacement), XSS-payload embedding, URL validation, public homepage payload,
+replacement), popup video (upload/reject/Range serving/remove/duplicate), XSS-payload embedding, URL validation, public homepage payload,
 media serving, and the admin preview.
 
 Test artifacts (users 'ads-smoke-operator'/'ads-smoke-opspecial', ads named
@@ -123,6 +123,29 @@ def multipart(fields, file_field, filename, file_bytes):
 def upload(cookie, ad_id, slot, filename, file_bytes):
     body, ctype = multipart({'ad_id': str(ad_id), 'slot': slot}, 'file', filename, file_bytes)
     status, _, payload = request('POST', '/api/admin/advertisements/upload-image',
+                                 body=body, cookie=cookie, headers={'Content-Type': ctype})
+    try:
+        return status, json.loads(payload.decode('utf-8', errors='replace'))
+    except Exception:
+        return status, {}
+
+
+def build_mp4(size=4096, brand=b'isom', codec=b'avc1'):
+    """Minimal MP4-shaped bytes: an ftyp box + a codec fourcc + padding.
+
+    Not playable — the server validates container signature and codec hints,
+    not decodability. Ends in CRLF on purpose: the byte-exact upload reader
+    must keep those bytes.
+    """
+    ftyp = struct.pack('>I', 24) + b'ftyp' + brand + b'\x00\x00\x02\x00' + b'isommp41'
+    body = ftyp + b'\x00\x00\x00\x10stsd' + codec + b'\x00' * 4
+    body += b'V' * max(0, size - len(body) - 2)
+    return body + b'\r\n'
+
+
+def upload_video(cookie, ad_id, filename, file_bytes):
+    body, ctype = multipart({'ad_id': str(ad_id)}, 'file', filename, file_bytes)
+    status, _, payload = request('POST', '/api/admin/advertisements/upload-video',
                                  body=body, cookie=cookie, headers={'Content-Type': ctype})
     try:
         return status, json.loads(payload.decode('utf-8', errors='replace'))
@@ -504,6 +527,115 @@ def main(argv):
           str(headers.get('Cache-Control')))
     status, _, _ = request('GET', f'/admin/advertisements/preview?id={ad3}')
     check('preview gated for unauth', status == 302, f'(got {status})')
+
+    print('— Popup video —')
+    for role, cookie in operators.items():
+        if cookie:
+            status, _ = upload_video(cookie, ad1, 'clip.mp4', build_mp4())
+            check(f'{role} video upload denied 403', status == 403, f'(got {status})')
+            status, _, _ = jreq('POST', '/api/admin/advertisements/remove-video', {'id': ad1}, cookie=cookie)
+            check(f'{role} video remove denied 403', status == 403, f'(got {status})')
+    status, _ = upload_video(None, ad1, 'clip.mp4', build_mp4())
+    check('unauth video upload rejected', status in (302, 401, 403), f'(got {status})')
+
+    v_before = detail(admin, ad1).get('content_version')
+    mp4 = build_mp4(300_000)
+    _, body = upload_video(admin, ad1, 'Service Launch.mp4', mp4)
+    check('valid MP4 accepted', body.get('success') is True, str(body)[:160])
+    check('H.264 MP4 gets no codec warning', not body.get('warning'), str(body.get('warning')))
+    video_name = (body.get('item') or {}).get('popup_video', '')
+    check('popup_video stored with generated name',
+          bool(re.match(r'^ad\d+_popupvideo_\d{14}_[0-9a-f]{12}\.mp4$', video_name or '')), video_name)
+    check('video upload bumps content_version',
+          (body.get('item') or {}).get('content_version') == (v_before or 0) + 1,
+          f"({(body.get('item') or {}).get('content_version')} vs {v_before})")
+
+    webm = b'\x1a\x45\xdf\xa3' + b'\x9f\x42\x82\x84webm' + b'\x00' * 2000
+    _, body = upload_video(admin, ad1, 'clip.webm', webm)
+    check('valid WebM accepted', body.get('success') is True, str(body)[:160])
+    _, body = upload_video(admin, ad1, 'Service Launch.mp4', mp4)
+    check('re-upload MP4 accepted', body.get('success') is True, str(body)[:160])
+    video_name = (body.get('item') or {}).get('popup_video', '') or video_name
+
+    _, body = upload_video(admin, ad1, 'hevc.mp4', build_mp4(codec=b'hvc1'))
+    check('HEVC MP4 accepted with warning',
+          body.get('success') is True and 'HEVC' in str(body.get('warning')), str(body)[:200])
+    hevc_name = (body.get('item') or {}).get('popup_video', '')
+    _, body = upload_video(admin, ad1, 'Service Launch.mp4', mp4)
+    video_name = (body.get('item') or {}).get('popup_video', '') or video_name
+
+    for label, fname, raw in [
+        ('.mov rejected', 'iphone.mov', build_mp4(brand=b'qt  ')),
+        ('QuickTime renamed .mp4 rejected', 'renamed.mp4', build_mp4(brand=b'qt  ')),
+        ('extension/signature mismatch rejected', 'fake.mp4', b'\x00\x01 not a video' * 50),
+        ('WebM bytes as .mp4 rejected', 'wrong.mp4', webm),
+        ('non-video extension rejected', 'clip.avi', mp4),
+        ('image sent to video slot rejected', 'poster.png', build_png()),
+        ('oversized video rejected', 'huge.mp4', build_mp4(40 * 1024 * 1024 + 1024)),
+    ]:
+        _, body = upload_video(admin, ad1, fname, raw)
+        check(label, body.get('success') is False, str(body)[:160])
+    check('failed uploads keep the current video', detail(admin, ad1).get('popup_video') == video_name)
+
+    status, headers, data = request('GET', f'/ads/media/{video_name}')
+    check('video publicly served 200', status == 200, f'(got {status})')
+    check('video content-type', headers.get('Content-Type') == 'video/mp4', str(headers.get('Content-Type')))
+    check('video advertises Accept-Ranges', headers.get('Accept-Ranges') == 'bytes', str(headers))
+    check('video served byte-exact (trailing CRLF kept)', data == mp4, f'({len(data)} vs {len(mp4)})')
+    status, headers, data = request('GET', f'/ads/media/{video_name}', headers={'Range': 'bytes=0-1'})
+    check('Range bytes=0-1 -> 206', status == 206 and data == mp4[:2], f'(got {status}, {data!r})')
+    check('Content-Range header',
+          headers.get('Content-Range') == f'bytes 0-1/{len(mp4)}', str(headers.get('Content-Range')))
+    status, _, data = request('GET', f'/ads/media/{video_name}', headers={'Range': 'bytes=-10'})
+    check('suffix Range -> last 10 bytes', status == 206 and data == mp4[-10:], f'(got {status})')
+    status, _, data = request('GET', f'/ads/media/{video_name}', headers={'Range': 'bytes=1000-'})
+    check('open-ended Range', status == 206 and data == mp4[1000:], f'(got {status}, {len(data)})')
+    status, headers, _ = request('GET', f'/ads/media/{video_name}',
+                                 headers={'Range': f'bytes={len(mp4) + 5}-'})
+    check('unsatisfiable Range -> 416', status == 416, f'(got {status})')
+    if hevc_name:
+        status, _, _ = request('GET', f'/ads/media/{hevc_name}')
+        check('replaced video file retained', status == 200, f'(got {status})')
+
+    # Earlier sections hand the popup slot to another test ad; take it back.
+    if detail(admin, ad1).get('status') != 'ACTIVE':
+        _, _, body = jreq('POST', '/api/admin/advertisements/status',
+                          {'id': ad1, 'action': 'activate', 'confirm_conflict': '1'}, cookie=admin)
+        check('re-activate ad1 for video payload checks', body.get('success') is True, str(body)[:160])
+    _, _, payload = homepage_payload()
+    popup = (payload or {}).get('popup') if isinstance(payload, dict) else None
+    check('homepage payload carries popup video',
+          bool(popup) and str(popup.get('video', '')).endswith('/ads/media/' + video_name),
+          str(popup)[:200])
+    status, _, body = jreq('GET', '/api/public/advertisements/active')
+    api_popup = ((body or {}).get('advertisement') or {}).get('popup') or {}
+    check('public API carries popup video',
+          str(api_popup.get('video', '')).endswith('/ads/media/' + video_name), str(api_popup)[:200])
+    status, _, raw = request('GET', '/static/js/site-ads.js')
+    check('site-ads.js renders popup video', b'buildVideo' in raw and b'playsinline' in raw)
+
+    _, _, body = jreq('POST', '/api/admin/advertisements/duplicate', {'id': ad1}, cookie=admin)
+    dup = body.get('item') or {}
+    check('duplicate carries the video', dup.get('popup_video') == video_name, str(dup.get('popup_video')))
+    if dup.get('id'):
+        jreq('POST', '/api/admin/advertisements/status', {'id': dup['id'], 'action': 'archive'}, cookie=admin)
+
+    v_before = detail(admin, ad1).get('content_version')
+    _, _, body = jreq('POST', '/api/admin/advertisements/remove-video', {'id': ad1}, cookie=admin)
+    check('remove video', body.get('success') is True and (body.get('item') or {}).get('popup_video') == '',
+          str(body)[:160])
+    check('remove bumps content_version',
+          (body.get('item') or {}).get('content_version') == (v_before or 0) + 1)
+    _, _, body = jreq('POST', '/api/admin/advertisements/remove-video', {'id': ad1}, cookie=admin)
+    check('remove with no video rejected', body.get('success') is False, str(body)[:120])
+    status, _, _ = request('GET', f'/ads/media/{video_name}')
+    check('removed video file retained (v1 never deletes)', status == 200, f'(got {status})')
+    _, _, payload = homepage_payload()
+    popup = (payload or {}).get('popup') if isinstance(payload, dict) else None
+    check('homepage payload video empty after removal', bool(popup) and popup.get('video') == '', str(popup)[:160])
+    _, _, body = jreq('GET', f'/api/admin/advertisements/audit?id={ad1}', cookie=admin)
+    events = {row.get('event_type') for row in body.get('items', [])}
+    check('audit records video events', {'video_uploaded', 'video_removed'} <= events, str(sorted(events)))
 
     print('— Cleanup (archive test ads; rows retained for audit) —')
     for ad_id in (ad1, ad3):

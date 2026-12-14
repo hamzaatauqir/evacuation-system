@@ -19,6 +19,7 @@ from .audit import write_audit
 PUBLIC_FIELDS = (
     'language', 'disclosure_label', 'popup_enabled', 'banner_enabled',
     'popup_image', 'popup_mobile_image', 'banner_image', 'banner_mobile_image',
+    'popup_video',
     'image_alt_text', 'heading', 'heading_ur', 'description', 'description_ur',
     'cta_label', 'cta_url', 'cta_new_tab', 'contact_number', 'external_website',
     'banner_heading', 'banner_heading_ur', 'banner_description',
@@ -199,8 +200,8 @@ def save_ad(data, user):
         if not expected:
             return {'success': False, 'error': 'Missing concurrency token. Reload and try again.', 'status': 409}
 
-        # Image columns are in PUBLIC_FIELDS but only change via the upload
-        # endpoint (which bumps content_version itself) — compare just the
+        # Image/video columns are in PUBLIC_FIELDS but only change via the
+        # upload endpoints (which bump content_version themselves) — compare just the
         # fields this save payload actually carries.
         changed_public = []
         for f in PUBLIC_FIELDS:
@@ -357,6 +358,7 @@ def duplicate_ad(data, user):
         copy_fields = ['campaign_reference', 'language', 'disclosure_label',
                        'popup_enabled', 'banner_enabled',
                        'popup_image', 'popup_mobile_image', 'banner_image', 'banner_mobile_image',
+                       'popup_video',
                        'image_alt_text', 'heading', 'heading_ur', 'description', 'description_ur',
                        'cta_label', 'cta_url', 'cta_new_tab', 'contact_number', 'external_website',
                        'banner_heading', 'banner_heading_ur', 'banner_description',
@@ -429,6 +431,86 @@ def attach_image(fields, original_name, raw, user):
         db.close()
 
 
+def _set_video(db, row, stored, user, event, note):
+    old_name = str(row[core.VIDEO_COLUMN] or '')
+    new_version = int(row['content_version'] or 1) + 1
+    db.execute(
+        f"""UPDATE website_advertisements
+               SET {core.VIDEO_COLUMN} = ?, content_version = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE id = ?""",
+        [stored, new_version, user['user'], row['id']])
+    write_audit(db, row['id'], event, actor=user['user'],
+                old_value=old_name, new_value=stored, note=note)
+    db.commit()
+    return db.execute('SELECT * FROM website_advertisements WHERE id = ?', [row['id']]).fetchone()
+
+
+def attach_video(fields, original_name, raw, user):
+    """Validate + store an uploaded popup video, then point popup_video at it.
+
+    Same additive model as attach_image: the file is written first, the column
+    changes only after storage succeeds, and the previous file is kept.
+    """
+    from . import media
+    if not core.user_can_manage(user):
+        return {'success': False, 'error': 'Access denied', 'status': 403}
+    try:
+        ad_id = int(fields.get('ad_id') or 0)
+    except (TypeError, ValueError):
+        ad_id = 0
+    if original_name is None:
+        return {'success': False, 'error': 'No video file received. Choose a file and try again.'}
+
+    db = core.get_db()
+    try:
+        row = db.execute('SELECT * FROM website_advertisements WHERE id = ?', [ad_id]).fetchone()
+        if not row:
+            return {'success': False, 'error': 'Advertisement not found.', 'status': 404}
+        if row['status'] == 'ARCHIVED':
+            return {'success': False, 'error': 'Archived advertisements cannot be edited.'}
+
+        ext, warning, err = media.validate_video(original_name, raw)
+        if err:
+            return {'success': False, 'error': err}
+        try:
+            stored = media.store_image(ad_id, 'popupvideo', raw, ext)
+        except Exception as exc:
+            print(f'[Ads] video store failed: {exc}', flush=True)
+            return {'success': False, 'error': 'The video could not be stored. The previous video is unchanged.'}
+
+        fresh = _set_video(db, row, stored, user, 'video_uploaded',
+                           f'popup video, {len(raw)} bytes')
+        result = {'success': True, 'item': _admin_dict(fresh), 'stored_name': stored}
+        if warning:
+            result['warning'] = warning
+        return result
+    finally:
+        db.close()
+
+
+def remove_video(data, user):
+    """Detach the popup video (the file itself is kept — v1 never deletes media)."""
+    if not core.user_can_manage(user):
+        return {'success': False, 'error': 'Access denied', 'status': 403}
+    try:
+        ad_id = int(data.get('id') or 0)
+    except (TypeError, ValueError):
+        ad_id = 0
+    db = core.get_db()
+    try:
+        row = db.execute('SELECT * FROM website_advertisements WHERE id = ?', [ad_id]).fetchone()
+        if not row:
+            return {'success': False, 'error': 'Advertisement not found.', 'status': 404}
+        if row['status'] == 'ARCHIVED':
+            return {'success': False, 'error': 'Archived advertisements cannot be edited.'}
+        if not str(row[core.VIDEO_COLUMN] or ''):
+            return {'success': False, 'error': 'This advertisement has no video.'}
+        fresh = _set_video(db, row, '', user, 'video_removed', 'popup video detached')
+        return {'success': True, 'item': _admin_dict(fresh)}
+    finally:
+        db.close()
+
+
 # ── Public payload (homepage) ────────────────────────────────────
 
 def _media_url(base_path, name):
@@ -443,6 +525,7 @@ def _popup_dict(row, base_path):
         'lang': row['language'],
         'image': _media_url(base_path, row['popup_image']),
         'mobileImage': _media_url(base_path, row['popup_mobile_image']),
+        'video': _media_url(base_path, row['popup_video']),
         'alt': row['image_alt_text'],
         'heading': row['heading'],
         'headingUr': row['heading_ur'],

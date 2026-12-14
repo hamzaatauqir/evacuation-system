@@ -88,6 +88,77 @@ function AdMedia({ image, mobileImage, alt, eager, className }: AdMediaProps) {
   );
 }
 
+function prefersReducedMotion() {
+  try {
+    return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  } catch (_err) {
+    return false;
+  }
+}
+
+interface AdVideoProps {
+  src: string;
+  poster: string;
+  label: string;
+  onFail: () => void;
+}
+
+/**
+ * Popup video. Starts on its own as soon as the popup opens — muted, because
+ * every major browser blocks autoplay with sound — and offers a clear
+ * "Tap for sound" control. The popup image is the cover picture while it
+ * loads; if the video cannot play, onFail swaps the image back in.
+ */
+function AdVideo({ src, poster, label, onFail }: AdVideoProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [muted, setMuted] = useState(true);
+  const autoplay = useMemo(() => !prefersReducedMotion(), []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    // Set the property, not just the attribute: iOS checks it before play().
+    video.muted = true;
+    if (autoplay) {
+      video.play()?.catch(() => {
+        /* autoplay refused (e.g. data saver) — the play button remains */
+      });
+    }
+  }, [src, autoplay]);
+
+  const unmute = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = false;
+    video.play()?.catch(() => {
+      /* the visitor can still use the native controls */
+    });
+  };
+
+  return (
+    <div className="cwa-ad-media cwa-ad-video">
+      <video
+        ref={videoRef}
+        src={src}
+        poster={poster || undefined}
+        aria-label={label}
+        autoPlay={autoplay}
+        muted
+        playsInline
+        controls
+        preload={autoplay ? "auto" : "metadata"}
+        onError={onFail}
+        onVolumeChange={(event) => setMuted(event.currentTarget.muted)}
+      />
+      {muted ? (
+        <button type="button" className="cwa-ad-unmute" onClick={unmute}>
+          <span aria-hidden="true">🔊 </span>Tap for sound
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 interface AdLinkProps {
   label: string;
   url: string;
@@ -142,6 +213,8 @@ function AdPopupDialog({ popup, onClose }: { popup: AdPopup; onClose: () => void
   const detailsId = useId();
 
   const collapsible = shouldCollapseDetails(popup);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const showVideo = Boolean(popup.video) && !videoFailed;
   const [expanded, setExpanded] = useState(false);
   const showDetails = !collapsible || expanded;
 
@@ -228,12 +301,21 @@ function AdPopupDialog({ popup, onClose }: { popup: AdPopup; onClose: () => void
 
         {/* Only this region scrolls, so the close button stays reachable. */}
         <div className="cwa-ad-scroll">
-          <AdMedia
-            image={popup.image}
-            mobileImage={popup.mobileImage}
-            alt={popup.alt}
-            eager
-          />
+          {showVideo ? (
+            <AdVideo
+              src={popup.video || ""}
+              poster={popup.image}
+              label={popup.heading || popup.alt || popup.disclosure || "Announcement video"}
+              onFail={() => setVideoFailed(true)}
+            />
+          ) : (
+            <AdMedia
+              image={popup.image}
+              mobileImage={popup.mobileImage}
+              alt={popup.alt}
+              eager
+            />
+          )}
           <div className="cwa-ad-body">
             <span className="cwa-ad-badge">{popup.disclosure || "Announcement"}</span>
             {popup.heading ? (

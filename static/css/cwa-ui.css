@@ -173,6 +173,14 @@ body.cwa-ui.cwa-ad-open{overflow:hidden}
    top off tall posters. */
 .cwa-ad-media img{display:block;width:100%;height:auto;object-fit:contain;object-position:top center}
 .cwa-ad-dialog>.cwa-ad-media img{border-radius:18px 18px 0 0}
+/* Popup video: capped so the heading and service link stay visible below it;
+   contain on black so nothing is cropped. */
+.cwa-ad-video{position:relative;background:#000}
+.cwa-ad-dialog>.cwa-ad-video{border-radius:18px 18px 0 0;overflow:hidden}
+.cwa-ad-video video{display:block;width:100%;height:auto;max-height:58vh;max-height:58dvh;object-fit:contain;background:#000}
+.cwa-ad-unmute{position:absolute;top:10px;left:10px;z-index:2;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(15,23,42,.78);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.cwa-ad-unmute:hover{background:var(--cwa-navy)}
+.cwa-ad-unmute:focus-visible{outline:3px solid var(--cwa-green);outline-offset:2px}
 .cwa-ad-body{padding:18px 22px 0;display:grid;gap:10px;justify-items:start}
 .cwa-ad-badge{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;background:#fdf3e0;color:#8a5a00;border:1px solid #ecd9ae;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .cwa-ad-heading{margin:0;font-size:28px;line-height:1.25;color:var(--cwa-navy);overflow-wrap:anywhere}

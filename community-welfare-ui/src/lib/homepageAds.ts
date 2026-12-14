@@ -25,6 +25,11 @@ export interface AdPopup {
   lang: string;
   image: string;
   mobileImage: string;
+  /**
+   * Optional popup video URL. Optional in the type because a backend deployed
+   * before the video feature omits the field entirely.
+   */
+  video?: string;
   alt: string;
   heading: string;
   headingUr: string;
@@ -165,7 +170,8 @@ export const LONG_TEXT_THRESHOLD = 320;
 
 export function shouldCollapseDetails(popup: AdPopup | null | undefined) {
   if (!popup) return false;
-  if (!popup.image) return false; // no poster => the text is the whole ad
+  // No poster and no video => the text is the whole ad.
+  if (!popup.image && !popup.video) return false;
   const combined = `${popup.description || ""}${popup.descriptionUr || ""}`;
   return combined.length > LONG_TEXT_THRESHOLD;
 }

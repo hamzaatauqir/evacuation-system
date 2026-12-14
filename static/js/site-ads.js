@@ -142,6 +142,63 @@
     return wrap;
   }
 
+  /**
+   * Popup video: autoplays muted (browsers block autoplay with sound) with a
+   * "Tap for sound" button; the popup image is the cover picture. If the
+   * video cannot play, it is replaced by the image (onFail).
+   */
+  function buildVideo(popup, onFail) {
+    var wrap = el('div', 'cwa-ad-media cwa-ad-video');
+    var video = document.createElement('video');
+    var reduced = false;
+    try {
+      reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (_err) {}
+    video.muted = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('controls', '');
+    video.setAttribute('preload', reduced ? 'metadata' : 'auto');
+    if (!reduced) video.setAttribute('autoplay', '');
+    if (popup.image) video.setAttribute('poster', popup.image);
+    video.setAttribute('aria-label', popup.heading || popup.alt || popup.disclosure || 'Announcement video');
+    video.addEventListener('error', function () {
+      if (wrap.parentNode) {
+        var fallback = onFail();
+        if (fallback) wrap.parentNode.replaceChild(fallback, wrap);
+        else wrap.parentNode.removeChild(wrap);
+      }
+    });
+    video.setAttribute('src', popup.video);
+    wrap.appendChild(video);
+
+    var unmute = el('button', 'cwa-ad-unmute');
+    unmute.setAttribute('type', 'button');
+    var icon = el('span', '', '🔊 ');
+    icon.setAttribute('aria-hidden', 'true');
+    unmute.appendChild(icon);
+    unmute.appendChild(document.createTextNode('Tap for sound'));
+    unmute.addEventListener('click', function () {
+      video.muted = false;
+      try {
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      } catch (_err) {}
+    });
+    video.addEventListener('volumechange', function () {
+      unmute.style.display = video.muted ? '' : 'none';
+    });
+    wrap.appendChild(unmute);
+
+    if (!reduced) {
+      try {
+        var started = video.play();
+        if (started && started.catch) started.catch(function () {});
+      } catch (_err) {}
+    }
+    return wrap;
+  }
+
   function buildLink(label, attrs, className) {
     var link = el('a', className, label);
     link.setAttribute('href', attrs.href);
@@ -181,7 +238,9 @@
     closeBtn.setAttribute('aria-label', 'Close advertisement');
     dialog.appendChild(closeBtn);
 
-    var media = buildPicture(popup, 'cwa-ad-media', true);
+    var media = popup.video
+      ? buildVideo(popup, function () { return buildPicture(popup, 'cwa-ad-media', true); })
+      : buildPicture(popup, 'cwa-ad-media', true);
     if (media) dialog.appendChild(media);
 
     var body = el('div', 'cwa-ad-body');
@@ -269,6 +328,10 @@
       if (closed) return;
       closed = true;
       document.removeEventListener('keydown', onKeydown, true);
+      var playing = dialog.querySelector('video');
+      if (playing) {
+        try { playing.pause(); } catch (_err) {}
+      }
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
       document.body.classList.remove('cwa-ad-open');
       if (!isPreview) {
