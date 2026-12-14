@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { CwaHomePage } from "./pages/CwaHomePage";
 import { FormsPage } from "./pages/FormsPage";
 import { NursesHomePage } from "./pages/NursesHomePage";
@@ -26,8 +27,35 @@ import { AdminDeathCasesPage } from "./pages/AdminDeathCasesPage";
 import { AdminWelfareCasesPage } from "./pages/AdminWelfareCasesPage";
 import { PublicRouteForwarder } from "./components/PublicRouteForwarder";
 
+const SITE = "Embassy of Pakistan, Kuwait";
+// Browser-tab / search-result titles per page. The homepage sets its own
+// (English or Urdu) in HomeLangProvider.
+const PAGE_TITLES: [prefix: string, title: string][] = [
+  ["/forms", `Download Embassy Forms — ${SITE}`],
+  ["/nurses/register", `Health Workers Registration — ${SITE}`],
+  ["/nurses/login", `Health Workers Login — ${SITE}`],
+  ["/nurses", `Nurses & Health Workers — ${SITE}`],
+  ["/death-cases", `Death Cases Process — ${SITE}`],
+  ["/locating-assistance", `Locating a Pakistani National in Kuwait — ${SITE}`],
+  ["/community-feedback", `Community Feedback & Complaints — ${SITE}`],
+  ["/track-request", `Track Your Request — ${SITE}`],
+  ["/admin", `Staff Dashboard — Community Welfare Wing`],
+];
+
+function PageTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname === "/") return;
+    const hit = PAGE_TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix + "/"));
+    document.title = hit ? hit[1] : `Community Welfare Wing (CWA) — ${SITE}`;
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
   return (
+    <>
+    <PageTitle />
     <Routes>
       <Route path="/" element={<CwaHomePage />} />
       {/* Must stay above the "*" catch-all below, which redirects to "/". */}
@@ -66,5 +94,6 @@ export default function App() {
       <Route path="/admin/ambassador-review" element={<AdminWelfareCasesPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }

@@ -310,7 +310,7 @@ textarea.f-input { resize: vertical; min-height: 90px; }
   }
 }
 .cwa-public-header__titles {
-  text-align: left;
+  text-align: start;
   min-width: 0;
 }
 .cwa-public-header__gov {
@@ -399,7 +399,7 @@ textarea.f-input { resize: vertical; min-height: 90px; }
 .cwa-public-header__drawer-link {
   display: block;
   width: 100%;
-  text-align: left;
+  text-align: start;
   padding: 12px 10px;
   border-radius: 8px;
   font-size: 14px;
@@ -1799,10 +1799,117 @@ textarea.f-input { resize: vertical; min-height: 90px; }
 .cwa-officer__list li svg { flex-shrink: 0; margin-top: 2px; }
 .cwa-officer__faq-title { font-size: 18px; font-weight: 800; color: #2D4A6B; margin: 0 0 12px; }
 .cwa-faq { background: #fff; border: 1px solid #E3EBF0; border-radius: 10px; margin-bottom: 8px; }
-.cwa-faq summary { cursor: pointer; list-style: none; padding: 14px 44px 14px 16px; font-size: 14px; font-weight: 600; color: #2D4A6B; position: relative; line-height: 1.45; }
+.cwa-faq summary { cursor: pointer; list-style: none; padding-block: 14px; padding-inline: 16px 44px; font-size: 14px; font-weight: 600; color: #2D4A6B; position: relative; line-height: 1.45; }
 .cwa-faq summary::-webkit-details-marker { display: none; }
-.cwa-faq summary::after { content: "+"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 400; color: #2F7D4E; }
+.cwa-faq summary::after { content: "+"; position: absolute; inset-inline-end: 16px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 400; color: #2F7D4E; }
 .cwa-faq[open] summary::after { content: "−"; }
 .cwa-faq summary:focus-visible { outline: 2px solid #2F7D4E; outline-offset: 2px; border-radius: 10px; }
 .cwa-faq p { margin: 0; padding: 0 16px 14px; font-size: 14px; color: #5B6773; line-height: 1.65; }
 @media (max-width: 900px) { .cwa-officer { grid-template-columns: 1fr; } }
+
+/* ── Landing page (2026-12 redesign) ──────────────────────────────────── */
+.cwa-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1.5px solid transparent; border-radius: 9px; font-weight: 700; text-decoration: none; white-space: nowrap; transition: background .15s, box-shadow .15s, transform .15s; }
+.cwa-btn--lg { font-size: 15px; padding: 13px 26px; }
+.cwa-btn--primary { background: var(--green); border-color: var(--green); color: #fff; }
+.cwa-btn--primary:hover { background: #256a41; box-shadow: 0 8px 20px rgba(47,125,78,.28); transform: translateY(-1px); }
+.cwa-btn--white { background: #fff; border-color: #fff; color: var(--navy); }
+.cwa-btn--white:hover { background: #eef4f7; transform: translateY(-1px); }
+.cwa-btn:focus-visible, .cwa-svc:focus-visible, .cwa-quick__item:focus-visible, .cwa-lang-switch:focus-visible { outline: 3px solid #9cf987; outline-offset: 2px; }
+
+.cwa-hero { background: linear-gradient(160deg,#2D4A6B 0%,#3A6080 100%); padding: 56px 24px 60px; position: relative; overflow: hidden; }
+.cwa-hero::before { content: ""; position: absolute; top: -80px; inset-inline-end: -80px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle,rgba(156,249,135,.10) 0%,transparent 70%); pointer-events: none; }
+.cwa-hero__inner { max-width: 1200px; margin: 0 auto; position: relative; display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,.9fr); gap: 48px; align-items: center; }
+.cwa-hero__eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.85); margin-bottom: 14px; }
+.cwa-hero__eyebrow img { width: 22px; height: auto; filter: brightness(0) invert(1); opacity: .9; }
+.cwa-hero__title { font-size: clamp(30px,4vw,48px); font-weight: 800; color: #fff; line-height: 1.12; margin: 0 0 16px; }
+.cwa-hero__title span { color: #9cf987; display: block; }
+.cwa-hero__sub { font-size: 16px; color: rgba(255,255,255,.85); line-height: 1.7; max-width: 520px; margin: 0 0 28px; }
+.cwa-hero__actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.cwa-quick { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 20px 50px rgba(10,30,55,.28); }
+.cwa-quick__title { font-size: 16px; font-weight: 800; color: var(--navy); margin: 0 0 12px; }
+.cwa-quick__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cwa-quick__item { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; border: 1px solid #E3EBF0; text-decoration: none; color: #1F2933; transition: background .15s, border-color .15s; }
+.cwa-quick__item:hover { background: #EAF7EE; border-color: rgba(47,125,78,.35); }
+.cwa-quick__icon { width: 34px; height: 34px; border-radius: 9px; background: #EAF7EE; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cwa-quick__label { flex: 1; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.cwa-quick__all { display: inline-flex; align-items: center; gap: 4px; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--green); text-decoration: none; }
+.cwa-quick__all:hover { text-decoration: underline; }
+
+.cwa-svc-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(260px,1fr)); gap: 20px; }
+.cwa-svc { display: flex; flex-direction: column; background: #fff; border: 1px solid #E3EBF0; border-top: 3px solid var(--navy); border-radius: 14px; box-shadow: 0 2px 8px rgba(0,33,71,.06); padding: 24px; text-decoration: none; color: inherit; }
+.cwa-svc__icon { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-bottom: 16px; }
+.cwa-svc__text { display: flex; flex-direction: column; flex: 1; }
+.cwa-svc__title { font-size: 16px; font-weight: 700; color: var(--navy); line-height: 1.4; margin-bottom: 7px; }
+.cwa-svc__desc { font-size: 13.5px; color: #5B6773; line-height: 1.65; margin-bottom: 18px; }
+.cwa-svc__cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px solid; border-radius: 8px; padding: 9px 14px; font-size: 13.5px; font-weight: 700; background: transparent; }
+.cwa-svc__cta--solid { color: #fff; }
+.cwa-svc__chev { display: none; }
+
+.cwa-lang-switch { font-size: 14px; font-weight: 700; color: var(--green); background: #EAF7EE; border: 1px solid rgba(47,125,78,.25); border-radius: 8px; padding: 6px 14px; line-height: 1.6; }
+.cwa-lang-switch:hover { background: #d9f0e0; }
+
+.cwa-appt { background: #fff; border-radius: 14px; border: 1px solid #E3EBF0; box-shadow: 0 2px 8px rgba(0,33,71,.06); overflow: hidden; margin-bottom: 40px; }
+.cwa-appt__band { background: linear-gradient(160deg,#2D4A6B 0%,#3A6080 100%); padding: 22px 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cwa-appt__band-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cwa-appt__title { font-size: 20px; font-weight: 800; color: #fff; line-height: 1.35; margin: 0; }
+.cwa-appt__purpose { font-size: 14px; color: rgba(255,255,255,.82); margin: 4px 0 0; line-height: 1.6; }
+.cwa-appt__body { padding: 24px 26px 26px; }
+.cwa-appt__label { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 14px; }
+.cwa-appt__services { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 14px; }
+.cwa-appt__svc { display: flex; gap: 10px; align-items: flex-start; background: #EEF4F7; border: 1px solid #E3EBF0; border-radius: 10px; padding: 14px 16px; }
+.cwa-appt__svc > svg { flex-shrink: 0; margin-top: 3px; }
+.cwa-appt__svc-title { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 3px; }
+.cwa-appt__svc-desc { font-size: 13px; color: #5B6773; line-height: 1.6; }
+.cwa-appt__cta-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.cwa-appt__note { font-size: 12.5px; color: #5B6773; line-height: 1.6; }
+
+@media (max-width: 900px) {
+  .cwa-hero__inner { grid-template-columns: 1fr; gap: 28px; }
+  .cwa-hero__sub { font-size: 15px; }
+}
+@media (max-width: 640px) {
+  .cwa-hero { padding: 32px 16px 36px; }
+  .cwa-hero__actions .cwa-btn { flex: 1 1 100%; }
+  .cwa-quick { padding: 16px; }
+  /* Service tiles become compact tappable rows. */
+  .cwa-svc-grid { gap: 10px; }
+  .cwa-svc { flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px; border-top-width: 1px; border-inline-start: 4px solid var(--accent, var(--navy)); }
+  .cwa-svc__icon { margin-bottom: 0; width: 42px; height: 42px; }
+  .cwa-svc__title { font-size: 15px; margin-bottom: 2px; }
+  .cwa-svc__desc { margin-bottom: 0; font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cwa-svc__cta { display: none; }
+  .cwa-svc__chev { display: flex; flex-shrink: 0; }
+  /* Appointment card: titles only, two per row. */
+  .cwa-appt__band { padding: 18px; }
+  .cwa-appt__title { font-size: 18px; }
+  .cwa-appt__body { padding: 18px; }
+  .cwa-appt__services { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cwa-appt__svc { padding: 10px 12px; align-items: center; }
+  .cwa-appt__svc > svg { margin-top: 0; }
+  .cwa-appt__svc-title { margin-bottom: 0; font-size: 13px; }
+  .cwa-appt__svc-desc { display: none; }
+  .cwa-appt__cta-row .cwa-btn { flex: 1 1 100%; }
+}
+
+/* Urdu: Nastaliq needs taller lines than the Latin layout; inline styles set
+   line-height on many elements, hence !important inside the Urdu subtree. */
+.cwa-home-lang[lang="ur"] { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic", "Urdu Typesetting", Tahoma, system-ui, sans-serif; }
+.cwa-home-lang[lang="ur"] *:not(.cwa-ads-slot, .cwa-ads-slot *) { letter-spacing: 0 !important; text-transform: none !important; }
+.cwa-home-lang[lang="ur"] :is(h1,h2,h3,p,li,summary,a,span,div):not(.cwa-ads-slot, .cwa-ads-slot *) { line-height: 1.9 !important; }
+.cwa-home-lang[lang="ur"] .cwa-hero__title { line-height: 1.7 !important; }
+.cwa-home-lang[lang="ur"] [dir="ltr"]:not(.cwa-ads-slot) { font-family: 'Public Sans', system-ui, sans-serif; line-height: normal !important; }
+/* Advertisements are owner-managed and must look identical in both languages. */
+.cwa-ads-slot { font-family: 'Public Sans', system-ui, -apple-system, sans-serif; }
+/* Urdu header: three tiny Nastaliq lines collide; keep two, slightly larger. */
+.cwa-home-lang[lang="ur"] .cwa-public-header__gov { display: none; }
+.cwa-home-lang[lang="ur"] .cwa-public-header__embassy { font-size: 15px; line-height: 1.6 !important; }
+.cwa-home-lang[lang="ur"] .cwa-public-header__wing { font-size: 11px; line-height: 1.6 !important; margin-top: 0; }
+.cwa-home-lang[lang="ur"] .cwa-public-header__nav-link { font-size: 13px; }
+.cwa-home-lang[lang="ur"] .cwa-hero__title { font-size: clamp(30px,3.6vw,44px); }
+/* Seven public links no longer fit beside the brand on tablets: use the
+   drawer up to 1100px instead of letting the nav wrap to two rows. */
+@media (max-width: 1100px) {
+  .cwa-public-header__nav.hide-mobile { display: none !important; }
+  .cwa-public-header__menu-btn.show-mobile { display: flex !important; }
+}

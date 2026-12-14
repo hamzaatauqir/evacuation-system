@@ -42,7 +42,7 @@ assertEqual("four services listed", titles.length, 4);
 assertTrue("NADRA listed", titles.some((t) => t.includes("NADRA")));
 assertTrue("Passport listed", titles.some((t) => t.includes("Passport")));
 assertTrue("CWA Wing listed", titles.some((t) => t.includes("CWA")));
-assertTrue("Counsellor Section listed", titles.some((t) => t.includes("Counsellor")));
+assertTrue("Consular Section listed", titles.some((t) => t.includes("Consular")));
 assertTrue(
   "every service has a description",
   EMBASSY_APPOINTMENT_SERVICES.every((s) => s.desc.trim().length > 0)
@@ -65,9 +65,14 @@ assertTrue(
   "homepage renders the appointment card",
   homepageSource.includes("AppointmentBookingCard")
 );
+// The hero CTA is a real <a> to EMBASSY_APPOINTMENT_URL (new tab); its label
+// lives in the English/Urdu copy module.
+const homeLangSource = readFileSync(resolve(projectRoot, "src/lib/homeLang.tsx"), "utf8");
 assertTrue(
   "homepage hero exposes a booking CTA",
-  homepageSource.includes("openAppointmentBooking") && homepageSource.includes("Book an Appointment")
+  homepageSource.includes("EMBASSY_APPOINTMENT_URL") &&
+    homepageSource.includes("t.hero.book") &&
+    homeLangSource.includes('book: "Book an Appointment"')
 );
 assertTrue(
   "card links out via a real anchor opened in a new tab",

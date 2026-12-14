@@ -31,8 +31,8 @@ export const EMBASSY_APPOINTMENT_SERVICES: AppointmentService[] = [
     desc: "Labour and welfare matters, community complaints, grading letters, and welfare assistance.",
   },
   {
-    title: "Counsellor Section",
-    desc: "Attestation of documents, powers of attorney, and other consular / counsellor services.",
+    title: "Consular Section",
+    desc: "Attestation of documents, powers of attorney, and other consular services.",
   },
 ];
 

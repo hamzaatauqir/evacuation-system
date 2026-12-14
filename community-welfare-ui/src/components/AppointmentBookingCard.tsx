@@ -3,144 +3,80 @@ import { Icon } from "./Icon";
 import { NoticeCard } from "./NoticeCard";
 import {
   APPOINTMENT_ARRIVAL_NOTE,
-  APPOINTMENT_PURPOSE_NOTE,
   APPOINTMENT_WAITING_NOTE,
   EMBASSY_APPOINTMENT_LANGUAGES,
   EMBASSY_APPOINTMENT_SERVICES,
   EMBASSY_APPOINTMENT_URL,
 } from "../lib/appointments";
+import { useHomeLang, useT } from "../lib/homeLang";
 
 /**
  * Homepage panel for the external Embassy appointment booking system.
  *
  * The CTA is a real anchor (not a <Btn>) because it leaves this app entirely —
  * that keeps middle-click / "open in new tab" / copy-link working.
+ *
+ * Copy comes from lib/homeLang.tsx (English/Urdu). On phones the four service
+ * boxes collapse to a 2×2 grid of titles (see .cwa-appt CSS) so the card no
+ * longer fills several screens.
  */
 export function AppointmentBookingCard() {
+  const { lang } = useHomeLang();
+  const t = useT().appt;
+  // English copy comes straight from lib/appointments.ts; Urdu from homeLang.
+  const ur = lang === "ur";
+  const heading = ur ? t.title : "Online Appointment for Embassy Services";
+  const services = ur ? t.services : EMBASSY_APPOINTMENT_SERVICES;
+  const arrive = ur ? t.arrive : APPOINTMENT_ARRIVAL_NOTE;
+  const wait = ur ? t.wait : APPOINTMENT_WAITING_NOTE;
   return (
-    <div
-      id="embassy-appointments"
-      style={{
-        background: T.surface,
-        borderRadius: 14,
-        border: `1px solid ${T.borderLt}`,
-        boxShadow: "0 2px 8px rgba(0,33,71,.06)",
-        overflow: "hidden",
-        marginBottom: 28,
-      }}
-    >
-      {/* Header band */}
-      <div
-        style={{
-          background: "linear-gradient(160deg,#2D4A6B 0%,#3A6080 100%)",
-          padding: "22px 26px",
-          display: "flex",
-          alignItems: "center",
-          gap: 14,
-          flexWrap: "wrap",
-        }}
-      >
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 12,
-            background: "rgba(255,255,255,.12)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
+    <div id="embassy-appointments" className="cwa-appt">
+      <div className="cwa-appt__band">
+        <div className="cwa-appt__band-icon">
           <Icon name="clock" size={22} color="#9cf987" />
         </div>
         <div style={{ flex: "1 1 260px", minWidth: 0 }}>
-          <h2 style={{ fontSize: 20, fontWeight: 800, color: "#fff", lineHeight: 1.35 }}>
-            Online Appointment for Embassy Services
-          </h2>
-          <p style={{ fontSize: 13, color: "rgba(255,255,255,.75)", marginTop: 4, lineHeight: 1.6 }}>
-            {APPOINTMENT_PURPOSE_NOTE}
-          </p>
+          <h2 className="cwa-appt__title">{heading}</h2>
+          <p className="cwa-appt__purpose">{t.purpose}</p>
         </div>
       </div>
 
-      {/* Body */}
-      <div style={{ padding: "24px 26px 26px" }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: T.navy, marginBottom: 14 }}>
-          Appointments can be booked for:
-        </div>
+      <div className="cwa-appt__body">
+        <div className="cwa-appt__label">{t.bookFor}</div>
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(230px,1fr))",
-            gap: 14,
-            marginBottom: 20,
-          }}
-        >
-          {EMBASSY_APPOINTMENT_SERVICES.map((s) => (
-            <div
-              key={s.title}
-              style={{
-                background: T.surfaceLow,
-                border: `1px solid ${T.borderLt}`,
-                borderRadius: 10,
-                padding: "14px 16px",
-                display: "flex",
-                gap: 10,
-                alignItems: "flex-start",
-              }}
-            >
-              <div style={{ flexShrink: 0, marginTop: 2 }}>
-                <Icon name="check" size={15} color={T.green} />
-              </div>
+        <ul className="cwa-appt__services">
+          {services.map((s) => (
+            <li key={s.title} className="cwa-appt__svc">
+              <Icon name="check" size={15} color={T.green} />
               <div>
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: T.navy, marginBottom: 3 }}>
-                  {s.title}
-                </div>
-                <div style={{ fontSize: 12.5, color: T.muted, lineHeight: 1.6 }}>{s.desc}</div>
+                <div className="cwa-appt__svc-title">{s.title}</div>
+                <div className="cwa-appt__svc-desc">{s.desc}</div>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
 
         <div style={{ display: "grid", gap: 10, marginBottom: 22 }}>
-          <NoticeCard type="warning" title="Reach the Embassy at your appointment time">
-            {APPOINTMENT_ARRIVAL_NOTE}
+          <NoticeCard type="warning" title={t.arriveTitle}>
+            {arrive}
           </NoticeCard>
-          <NoticeCard type="info" title="Expected waiting time">
-            {APPOINTMENT_WAITING_NOTE}
+          <NoticeCard type="info" title={t.waitTitle}>
+            {wait}
           </NoticeCard>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+        <div className="cwa-appt__cta-row">
           <a
             href={EMBASSY_APPOINTMENT_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="card-hover"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              background: T.green,
-              color: "#fff",
-              border: `1.5px solid ${T.green}`,
-              borderRadius: 8,
-              fontSize: 15,
-              fontWeight: 700,
-              padding: "12px 28px",
-              textDecoration: "none",
-              whiteSpace: "nowrap",
-            }}
+            className="cwa-btn cwa-btn--primary cwa-btn--lg"
           >
             <Icon name="clock" size={18} color="currentColor" />
-            Book an Appointment
+            {t.cta}
           </a>
-          <div style={{ fontSize: 12, color: T.mutedLt, lineHeight: 1.6 }}>
-            Opens the Embassy appointment system in a new tab · Available in{" "}
-            {EMBASSY_APPOINTMENT_LANGUAGES.join(", ")}
+          <div className="cwa-appt__note">
+            {t.note} {EMBASSY_APPOINTMENT_LANGUAGES.join(", ")}
           </div>
         </div>
       </div>

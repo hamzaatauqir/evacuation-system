@@ -1,17 +1,23 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { T } from "../lib/tokens";
+import { BACKEND_PORTAL } from "../lib/api";
 import { LEGAL_SERVICE_URL } from "../lib/publicRoutes";
-
-const LINKS: [string, string][] = [
-  ["/", "Home"],
-  ["/nurses", "Nurses"],
-  [LEGAL_SERVICE_URL, "Legal & OPF"],
-  ["/death-cases", "Death Cases"],
-];
+import { useT } from "../lib/homeLang";
 
 export function PageFooter() {
   const [logoError, setLogoError] = useState(false);
+  const t = useT();
+  const links: [string, string][] = [
+    ["/", t.nav.home],
+    ["/forms", t.nav.forms],
+    ["/nurses", t.nav.nurses],
+    [LEGAL_SERVICE_URL, t.nav.legal],
+    ["/death-cases", t.nav.death],
+    ["/track-request", t.nav.track],
+  ];
+  const linkStyle = { fontSize: 13, color: T.muted, textDecoration: "none" };
+
   return (
     <footer style={{ background: T.surface, borderTop: `1px solid ${T.borderLt}`, marginTop: "auto" }}>
       <div
@@ -48,30 +54,32 @@ export function PageFooter() {
             />
           )}
           <div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: T.navy, marginBottom: 3 }}>
-            Embassy of Pakistan, Kuwait
-          </div>
-          <div style={{ fontSize: 12, color: T.muted }}>
-            Community Welfare Wing — Digital Services Portal
+            <div style={{ fontSize: 13, fontWeight: 700, color: T.navy, marginBottom: 3 }}>{t.footer.embassy}</div>
+            <div style={{ fontSize: 12, color: T.muted }}>{t.footer.portal}</div>
           </div>
         </div>
-        </div>
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap" }}>
-          {LINKS.map(([to, label]) => {
-            const style = { background: "none", border: "none", cursor: "pointer", fontSize: 13, color: T.muted };
-            return to.startsWith("http") ? (
-              <a key={to} href={to} style={style}>
+        <nav style={{ display: "flex", gap: "8px 20px", flexWrap: "wrap" }} aria-label="Footer">
+          {links.map(([to, label]) =>
+            to.startsWith("http") ? (
+              <a key={to} href={to} style={linkStyle}>
                 {label}
               </a>
             ) : (
-              <Link key={to} to={to} style={style}>
+              <Link key={to} to={to} style={linkStyle}>
                 {label}
               </Link>
-            );
-          })}
-        </div>
-        <div style={{ fontSize: 11, color: "#9ca3af" }}>
-          © {new Date().getFullYear()} Embassy of Pakistan Kuwait. All Rights Reserved.
+            ),
+          )}
+        </nav>
+        <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+          {/* Staff sign-in lives here, not in the public header: it is for
+              Embassy staff only and was competing with the public services. */}
+          <a href={`${BACKEND_PORTAL}/login`} style={{ ...linkStyle, fontSize: 12, fontWeight: 600, color: T.navy }}>
+            {t.footer.staff}
+          </a>
+          <div style={{ fontSize: 11, color: "#7A8A96" }}>
+            © {new Date().getFullYear()} {t.footer.rights}
+          </div>
         </div>
       </div>
     </footer>
