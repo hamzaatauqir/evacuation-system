@@ -311,16 +311,40 @@ legend{font-size:13px;font-weight:800;color:var(--navy);padding:0 6px}
 'use strict';
 let CURRENT = null; // loaded advertisement (detail dict) or null for a new one
 
+// Explain a reply that is not the JSON this page expects. The usual causes:
+// an expired login (the portal answers with its login page), a file larger
+// than the server or hosting proxy accepts, or the server restarting.
+function describeBadReply(status, finalUrl){
+  if (/\/login(\?|$)/.test(finalUrl || '') || status === 401)
+    return 'Your login session has expired. Refresh this page, log in again, and retry.';
+  if (status === 413)
+    return 'The file is too large for the server to accept. Use a smaller file.';
+  if (status === 502 || status === 503 || status === 504)
+    return 'The server did not respond (HTTP ' + status + '); it may be restarting. Wait a minute, refresh the page and try again.';
+  return 'Unexpected server reply (HTTP ' + (status || 'no response') + '). Refresh the page and try again.';
+}
+async function readJson(r){
+  try { return await r.clone().json(); }
+  catch (_e) { return {success:false, error:describeBadReply(r.status, r.url)}; }
+}
+async function safeFetch(url, opts){
+  try { return await fetch(url, opts); }
+  catch (_e) { return null; }
+}
+const NETWORK_ERR = {success:false, error:'Could not reach the server — check the connection and try again.'};
 async function jget(url){
-  const r = await fetch(url, {credentials:'include'});
-  const j = await r.json().catch(()=>({success:false,error:'Invalid server response'}));
-  return {status:r.status, body:j};
+  const r = await safeFetch(url, {credentials:'include'});
+  if (!r) return {status:0, body:NETWORK_ERR};
+  return {status:r.status, body:await readJson(r)};
 }
 async function jpost(url, data){
-  const r = await fetch(url, {method:'POST', credentials:'include',
+  const r = await safeFetch(url, {method:'POST', credentials:'include',
     headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
-  const j = await r.json().catch(()=>({success:false,error:'Invalid server response'}));
-  return {status:r.status, body:j};
+  if (!r) return {status:0, body:NETWORK_ERR};
+  return {status:r.status, body:await readJson(r)};
+}
+function isVideoFile(file){
+  return /^video\//i.test(file.type || '') || /\.(mp4|m4v|mov|webm|avi|mkv|3gp)$/i.test(file.name || '');
 }
 function showMsg(text, ok){
   const m = document.getElementById('formMsg');
@@ -404,12 +428,21 @@ async function uploadImage(input, slot){
   if (!CURRENT || !CURRENT.id) { showMsg('Save the advertisement first, then upload images.', false); input.value=''; return; }
   const file = input.files && input.files[0];
   if (!file) return;
+  if (isVideoFile(file)) {
+    const place = slot.indexOf('banner') === 0 ? 'Banner video' : 'Popup video';
+    showMsg('That file is a video. Upload it in the “' + place + ' (optional)” box further down in this section — this box is for images only.', false);
+    input.value=''; return;
+  }
+  if (file.size > 4 * 1024 * 1024) {
+    showMsg('This image is ' + (file.size / 1048576).toFixed(1) + ' MB — the limit is 4 MB. Resize or compress it and try again.', false);
+    input.value=''; return;
+  }
   const fd = new FormData();
   fd.append('file', file);
   fd.append('ad_id', String(CURRENT.id));
   fd.append('slot', slot);
-  const r = await fetch('/api/admin/advertisements/upload-image', {method:'POST', credentials:'include', body:fd});
-  const j = await r.json().catch(()=>({success:false,error:'Invalid server response'}));
+  const r = await safeFetch('/api/admin/advertisements/upload-image', {method:'POST', credentials:'include', body:fd});
+  const j = r ? await readJson(r) : NETWORK_ERR;
   if (!j.success) { showMsg(j.error || 'Upload failed. The previous image is unchanged.', false); input.value=''; return; }
   fillForm(j.item);
   showMsg('Image uploaded (' + slot + ').', true);
@@ -444,6 +477,10 @@ function uploadVideo(input, slot){
   if (!CURRENT || !CURRENT.id) { showMsg('Save the advertisement first, then upload the video.', false); input.value=''; return; }
   const file = input.files && input.files[0];
   if (!file) return;
+  if (!isVideoFile(file)) {
+    showMsg('That file is not a video. Choose an MP4 or WebM video for this box.', false);
+    input.value=''; return;
+  }
   if (file.size > MAX_VIDEO_MB * 1024 * 1024) {
     showMsg('This video is ' + (file.size / 1048576).toFixed(1) + ' MB — the limit is ' + MAX_VIDEO_MB + ' MB. Shorten it or export it at 720p and try again.', false);
     input.value=''; return;
@@ -461,7 +498,7 @@ function uploadVideo(input, slot){
   xhr.withCredentials = true;
   xhr.upload.onprogress = (e) => { if (e.lengthComputable) fill.style.width = Math.round(e.loaded * 100 / e.total) + '%'; };
   xhr.onload = () => {
-    let j; try { j = JSON.parse(xhr.responseText); } catch (_e) { j = {success:false, error:'Upload failed (HTTP ' + xhr.status + '). The previous video is unchanged.'}; }
+    let j; try { j = JSON.parse(xhr.responseText); } catch (_e) { j = {success:false, error:describeBadReply(xhr.status, xhr.responseURL) + ' The previous video is unchanged.'}; }
     if (!j.success) { input.disabled = false; input.value=''; bar.classList.add('hidden'); showMsg(j.error || 'Upload failed. The previous video is unchanged.', false); return; }
     fillForm(j.item);
     if (j.warning) { const m = document.getElementById('formMsg'); m.textContent = 'Video uploaded. Note: ' + j.warning; m.className = 'msg warn'; }
@@ -543,6 +580,12 @@ async function loadList(){
   const {body} = await jget('/api/admin/advertisements');
   const tbody = document.getElementById('listBody');
   tbody.textContent = '';
+  if (!body.success) {
+    const tr = document.createElement('tr');
+    const c = td(body.error || 'Could not load advertisements.'); c.colSpan = 10; c.className='hint';
+    tr.appendChild(c); tbody.appendChild(tr);
+    return;
+  }
   const items = body.items || [];
   if (!items.length) {
     const tr = document.createElement('tr');
