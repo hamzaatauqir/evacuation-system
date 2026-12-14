@@ -213,7 +213,7 @@ legend{font-size:13px;font-weight:800;color:var(--navy);padding:0 6px}
 
       <div class="imgslot videoslot">
         <strong>Popup video (optional)</strong>
-        <div class="hint">Plays automatically as soon as the popup opens, above the heading, supporting text and call-to-action link. It starts muted (browsers do not allow sound to start on its own); visitors get a “Tap for sound” button. The popup image above is used as the cover picture while the video loads, and shown instead if a visitor’s browser cannot play it.</div>
+        <div class="hint">Plays automatically as soon as the popup opens, above the heading, supporting text and call-to-action link. It plays with sound whenever the visitor’s browser allows it. Browsers block sound until the visitor has clicked or tapped the page, so it may start muted; the sound then comes on at their first click or tap anywhere, and a “Tap for sound” button is shown meanwhile. The popup image above is used as the cover picture while the video loads, and shown instead if a visitor’s browser cannot play it.</div>
         <div id="videoPreview_popup"></div>
         <div class="vrow">
           <input type="file" id="videoInput_popup" accept=".mp4,.webm,video/mp4,video/webm" onchange="uploadVideo(this,'popup')">
@@ -276,7 +276,7 @@ legend{font-size:13px;font-weight:800;color:var(--navy);padding:0 6px}
 
       <div class="imgslot videoslot">
         <strong>Banner video (optional)</strong>
-        <div class="hint">Plays inside the banner, muted, with a “Tap for sound” button. It waits until the visitor has closed the popup and scrolled the banner into view, so two videos never play at once. The banner image is used as its cover picture and as the fallback.</div>
+        <div class="hint">Plays inside the banner, with sound whenever the browser allows it (usually yes, because closing the popup counts as a click; otherwise the sound comes on at the visitor’s first click). It waits until the visitor has closed the popup and scrolled the banner into view, so two videos never play at once. The banner image is used as its cover picture and as the fallback.</div>
         <div id="videoPreview_banner"></div>
         <div class="vrow">
           <input type="file" id="videoInput_banner" accept=".mp4,.webm,video/mp4,video/webm" onchange="uploadVideo(this,'banner')">

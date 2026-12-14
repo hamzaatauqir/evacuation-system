@@ -143,8 +143,21 @@
   }
 
   /**
-   * Advertisement video (popup or banner): autoplays muted (browsers block
-   * autoplay with sound) with a "Tap for sound" button; the placement's image
+   * Clicks that must not switch the sound on: the video's own controls (they
+   * toggle mute themselves), the close buttons, and the dimmed backdrop.
+   */
+  function clickClosesOrControls(target) {
+    if (!target || !target.closest) return false;
+    if (target.classList && target.classList.contains('cwa-ad-overlay')) return true;
+    return !!target.closest('video, .cwa-ad-close, .cwa-ad-banner-close');
+  }
+
+  /**
+   * Advertisement video (popup or banner): starts with sound when the browser
+   * allows it. Browsers block sound until the visitor has clicked or tapped
+   * the page, so it may start muted; the sound then switches on at the
+   * visitor's first click anywhere (one-shot), with a "Tap for sound" button
+   * meanwhile; the placement's image
    * is the cover picture. If the video cannot play, it is replaced by the
    * image (onFail). With `deferred`, nothing plays until wrap.cwaStart() is
    * called — the banner uses this to wait for the popup and for visibility.
@@ -180,6 +193,7 @@
     unmute.appendChild(icon);
     unmute.appendChild(document.createTextNode('Tap for sound'));
     unmute.addEventListener('click', function () {
+      document.removeEventListener('click', onFirstClick, true);
       video.muted = false;
       try {
         var p = video.play();
@@ -192,14 +206,37 @@
     wrap.appendChild(unmute);
 
     var startedOnce = false;
+
+    function onFirstClick(event) {
+      if (clickClosesOrControls(event.target)) return;
+      document.removeEventListener('click', onFirstClick, true);
+      if (!video.isConnected || !video.muted) return;
+      video.muted = false;
+      if (video.paused) {
+        try {
+          var resumed = video.play();
+          if (resumed && resumed.catch) resumed.catch(function () {});
+        } catch (_err) {}
+      }
+    }
+
     wrap.cwaStart = function () {
       if (reduced || startedOnce) return;
       startedOnce = true;
-      video.muted = true;
-      try {
-        var started = video.play();
-        if (started && started.catch) started.catch(function () {});
-      } catch (_err) {}
+      video.muted = false;
+      var attempt;
+      try { attempt = video.play(); } catch (_err) { return; }
+      if (!attempt || !attempt.catch) return;
+      attempt.catch(function (err) {
+        if (!err || err.name !== 'NotAllowedError') return;
+        // Sound refused until the visitor interacts: play muted for now.
+        video.muted = true;
+        document.addEventListener('click', onFirstClick, true);
+        try {
+          var muted = video.play();
+          if (muted && muted.catch) muted.catch(function () {});
+        } catch (_err) {}
+      });
     };
     if (!deferred) wrap.cwaStart();
     return wrap;

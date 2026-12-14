@@ -1,5 +1,26 @@
 # Decision Log — Embassy Portal
 
+## 2026-12-14 — Ad videos start with sound when the browser allows it
+
+- Owner asked for sound on by default instead of muted. Browsers (Chrome,
+  Safari/iOS, Android) refuse unmuted autoplay until the visitor has
+  interacted with the site, so this cannot be forced; it is best-effort:
+  1. every video first tries `play()` **unmuted**;
+  2. on `NotAllowedError` it plays muted and arms a one-shot document `click`
+     listener that switches the sound on at the visitor's first click/tap
+     anywhere — except the video's own controls, the ✕ close buttons and the
+     dimmed backdrop (so closing never produces a burst of sound);
+  3. "Tap for sound" stays visible while muted.
+- The banner video normally gets sound at once: closing the popup is a click,
+  so the browser then allows it. Chrome also remembers interaction per site, so
+  returning visitors in the same session get sound immediately.
+- Same logic in `HomepageAds.tsx` (React, cwakuwait.com) and `site-ads.js`
+  (Flask homepage + admin preview). Admin hints updated.
+- Verified 2026-12-14 in Chrome: fresh visitor → muted, a click on the
+  description → sound on; returning visitor → sound from the start; ✕ on a
+  muted popup → zero volume changes, then banner plays with sound.
+  `ads_workflow.py` 149/149, other suites green, `vite build` OK.
+
 ## 2026-12-14 — Banner video (follow-up to popup video)
 
 - The banner gets its **own** optional video slot (column `banner_video`,

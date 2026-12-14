@@ -96,6 +96,40 @@ function prefersReducedMotion() {
   }
 }
 
+// Clicks that must not switch the sound on: the video's own controls (they
+// toggle mute themselves) and anything that closes the advertisement — the
+// close buttons, and the dimmed backdrop itself (not the dialog inside it).
+const NO_UNMUTE_TARGETS = "video, .cwa-ad-close, .cwa-ad-banner-close";
+
+function clickClosesOrControls(target: Element | null) {
+  if (!target) return false;
+  if (target.classList?.contains("cwa-ad-overlay")) return true;
+  return Boolean(target.closest?.(NO_UNMUTE_TARGETS));
+}
+
+/**
+ * Start a video with sound when the browser allows it, otherwise muted.
+ *
+ * Browsers refuse unmuted playback until the visitor has interacted with the
+ * page (NotAllowedError); then it starts muted and onMutedFallback() arms the
+ * switch-sound-on-first-click behaviour. Any other rejection (e.g. the element
+ * was removed) is ignored.
+ */
+function startWithSound(video: HTMLVideoElement, onMutedFallback: () => void) {
+  video.muted = false;
+  const attempt = video.play();
+  if (!attempt) return;
+  attempt.catch((err: unknown) => {
+    if ((err as { name?: string })?.name !== "NotAllowedError") return;
+    // Set the property, not just the attribute: iOS checks it before play().
+    video.muted = true;
+    onMutedFallback();
+    video.play()?.catch(() => {
+      /* autoplay refused entirely (e.g. data saver) — the play button remains */
+    });
+  });
+}
+
 interface AdVideoProps {
   src: string;
   poster: string;
@@ -109,9 +143,11 @@ interface AdVideoProps {
 }
 
 /**
- * Advertisement video (popup or banner). Starts on its own — muted, because
- * every major browser blocks autoplay with sound — and offers a clear
- * "Tap for sound" control. The placement's image is the cover picture while
+ * Advertisement video (popup or banner). Starts on its own, with sound when
+ * the browser allows it. Browsers block sound until the visitor has clicked
+ * or tapped the page, so it may start muted: the sound then switches on at
+ * the visitor's first click anywhere (except the controls/close buttons),
+ * and a "Tap for sound" control is shown meanwhile. The placement's image is the cover picture while
  * it loads; if the video cannot play, onFail swaps the image back in.
  *
  * The banner passes `hold` while the popup is open and `startWhenVisible`, so
@@ -122,13 +158,34 @@ function AdVideo({ src, poster, label, onFail, hold = false, startWhenVisible = 
   const startedRef = useRef(false);
   const [muted, setMuted] = useState(true);
   const [visible, setVisible] = useState(!startWhenVisible);
+  const [awaitingGesture, setAwaitingGesture] = useState(false);
   const autoplay = useMemo(() => !prefersReducedMotion(), []);
 
   useEffect(() => {
     startedRef.current = false;
-    // Set the property, not just the attribute: iOS checks it before play().
-    if (videoRef.current) videoRef.current.muted = true;
+    setAwaitingGesture(false);
   }, [src]);
+
+  // Muted fallback: switch the sound on at the visitor's first click/tap.
+  // One-shot, so a visitor who later mutes it is never overridden.
+  useEffect(() => {
+    if (!awaitingGesture) return;
+    function onClick(event: MouseEvent) {
+      if (clickClosesOrControls(event.target as Element | null)) return;
+      document.removeEventListener("click", onClick, true);
+      setAwaitingGesture(false);
+      const video = videoRef.current;
+      if (!video || !video.isConnected || !video.muted) return;
+      video.muted = false;
+      if (video.paused && startedRef.current) {
+        video.play()?.catch(() => {
+          /* the visitor can still use the native controls */
+        });
+      }
+    }
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [awaitingGesture]);
 
   useEffect(() => {
     if (!startWhenVisible) return;
@@ -159,15 +216,13 @@ function AdVideo({ src, poster, label, onFail, hold = false, startWhenVisible = 
     }
     if (!autoplay || !visible || startedRef.current) return;
     startedRef.current = true;
-    video.muted = true;
-    video.play()?.catch(() => {
-      /* autoplay refused (e.g. data saver) — the play button remains */
-    });
+    startWithSound(video, () => setAwaitingGesture(true));
   }, [hold, visible, autoplay, src]);
 
   const unmute = () => {
     const video = videoRef.current;
     if (!video) return;
+    setAwaitingGesture(false);
     video.muted = false;
     video.play()?.catch(() => {
       /* the visitor can still use the native controls */
