@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /nurses/portal
+Disallow: /nurses/reset-password
+
+Sitemap: https://cwakuwait.com/sitemap.xml

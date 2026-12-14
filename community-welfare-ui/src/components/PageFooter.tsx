@@ -71,7 +71,7 @@ export function PageFooter() {
           })}
         </div>
         <div style={{ fontSize: 11, color: "#9ca3af" }}>
-          © 2025 Embassy of Pakistan Kuwait. All Rights Reserved.
+          © {new Date().getFullYear()} Embassy of Pakistan Kuwait. All Rights Reserved.
         </div>
       </div>
     </footer>

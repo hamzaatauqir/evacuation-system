@@ -4,6 +4,7 @@ import { HeroCarousel } from "../components/HeroCarousel";
 import { ServiceCard } from "../components/ServiceCard";
 import { Section, SecTitle } from "../components/Layout";
 import { ContactCard } from "../components/ContactCard";
+import { CommunityWelfareAttache } from "../components/CommunityWelfareAttache";
 import { PageFooter } from "../components/PageFooter";
 import { Btn } from "../components/Btn";
 import { Icon, type IconName } from "../components/Icon";
@@ -54,7 +55,7 @@ export function CwaHomePage() {
     },
     {
       icon: "user-add",
-      title: "Health Workers Registeration",
+      title: "Health Workers Registration",
       desc: "For Grading Letters Issuance, resolution of Complaints and Settlement",
       cta: "Open Service",
       accent: T.green,
@@ -256,7 +257,8 @@ export function CwaHomePage() {
           </div>
         </Section>
 
-        <Section bg={T.surfaceLow} style={{ paddingTop: 0 }}>
+        <Section bg={T.surfaceLow} style={{ paddingTop: 56 }}>
+          <CommunityWelfareAttache />
           <ContactCard
             email="parepkuwaitcwa37@gmail.com"
             phone="+965 5597 7292"

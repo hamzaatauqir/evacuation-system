@@ -1783,3 +1783,26 @@ textarea.f-input { resize: vertical; min-height: 90px; }
 .cwa-ad-player [hidden] {
   display: none !important;
 }
+
+/* ── Community Welfare Attaché + FAQ (homepage) ───────────────────────── */
+.cwa-officer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 28px; }
+.cwa-officer__card { background: #fff; border: 1px solid #E3EBF0; border-top: 3px solid #2F7D4E; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,33,71,.06); padding: 28px; }
+.cwa-officer__head { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+.cwa-officer__emblem { width: 56px; height: auto; flex-shrink: 0; }
+.cwa-officer__eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2F7D4E; margin-bottom: 4px; }
+.cwa-officer__name { font-size: 22px; font-weight: 800; color: #2D4A6B; line-height: 1.25; margin: 0; }
+.cwa-officer__title { font-size: 14px; font-weight: 600; color: #1F2933; margin-top: 3px; }
+.cwa-officer__office { font-size: 13px; color: #5B6773; margin-top: 2px; }
+.cwa-officer__lead { font-size: 14px; color: #5B6773; line-height: 1.65; margin: 0 0 12px; }
+.cwa-officer__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cwa-officer__list li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: #1F2933; line-height: 1.5; }
+.cwa-officer__list li svg { flex-shrink: 0; margin-top: 2px; }
+.cwa-officer__faq-title { font-size: 18px; font-weight: 800; color: #2D4A6B; margin: 0 0 12px; }
+.cwa-faq { background: #fff; border: 1px solid #E3EBF0; border-radius: 10px; margin-bottom: 8px; }
+.cwa-faq summary { cursor: pointer; list-style: none; padding: 14px 44px 14px 16px; font-size: 14px; font-weight: 600; color: #2D4A6B; position: relative; line-height: 1.45; }
+.cwa-faq summary::-webkit-details-marker { display: none; }
+.cwa-faq summary::after { content: "+"; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 400; color: #2F7D4E; }
+.cwa-faq[open] summary::after { content: "−"; }
+.cwa-faq summary:focus-visible { outline: 2px solid #2F7D4E; outline-offset: 2px; border-radius: 10px; }
+.cwa-faq p { margin: 0; padding: 0 16px 14px; font-size: 14px; color: #5B6773; line-height: 1.65; }
+@media (max-width: 900px) { .cwa-officer { grid-template-columns: 1fr; } }
