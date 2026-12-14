@@ -4419,10 +4419,10 @@ WELFARE_AUTO_ROUTING_DEFAULTS = [
     {
         'rule_key': 'nurses_matters',
         'desk_name': 'Nurses Welfare Desk',
-        'assigned_to': 'Umer',
+        'assigned_to': 'Asad Baig',
         'assigned_role': 'operator',
         'assigned_department': 'CWA Office / AP',
-        'officer_name': 'Umer',
+        'officer_name': 'Asad Baig',
         'officer_email': '',
         'officer_phone': '',
         'priority': 'High',
